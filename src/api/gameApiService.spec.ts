@@ -3,11 +3,16 @@ import { mockNewGameRequest, mockCreatedGameResponse } from "@/mocks/data/gameAp
 import { createGame } from "./gameApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import { deleteGame } from "./gameApiService";
+import { setActivePinia, createPinia } from "pinia";
+import { useAuthStore } from "@/stores/AuthStore";
 
-// apiClient agrega el token del AuthStore (Pinia); acá solo se prueba el servicio, así que pasa directo a fetch.
-vi.mock("@/utils/apiClient", () => ({
-  apiClient: (url: string, options: RequestInit = {}) => fetch(url, options),
-}));
+// apiClient (usado por los servicios) toma el token del AuthStore de Pinia: cada test arranca con un token válido.
+beforeEach(() => {
+  setActivePinia(createPinia());
+  const authStore = useAuthStore();
+  authStore.accessToken = "test-token";
+  authStore.tokenExpiry = Date.now() + 60 * 60 * 1000;
+});
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -34,11 +39,11 @@ describe("gameApiService: createGame()", ()=> {
 
     expect(result).toEqual(mockCreatedGameResponse);
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/games`, {
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/games`, expect.objectContaining({
       method: "POST",
-      headers: { 'Content-Type': 'application/json', },
+      headers: expect.objectContaining({ 'Content-Type': 'application/json', }),
       body: JSON.stringify(mockNewGameRequest)
-    })
+    }))
   });
 
   it("error: bad request (400)", async ()=> {
@@ -94,7 +99,7 @@ describe("gameApiService: deleteGame()", ()=> {
 
     const result = await deleteGame(gameId);
 
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/games/${gameId}`, { method: "DELETE" });
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/games/${gameId}`, expect.objectContaining({ method: "DELETE" }));
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(result).toBeTruthy();
   });

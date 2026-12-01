@@ -1,12 +1,17 @@
-import { it, vi, describe, expect, afterEach } from "vitest";
+import { it, vi, beforeEach, describe, expect, afterEach } from "vitest";
 import { mockCollectionsListResponse } from "@/mocks/data/collectionsApi";
 import { getCollections } from "./collectionApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
+import { setActivePinia, createPinia } from "pinia";
+import { useAuthStore } from "@/stores/AuthStore";
 
-// apiClient agrega el token del AuthStore (Pinia); acá solo se prueba el servicio, así que pasa directo a fetch.
-vi.mock("@/utils/apiClient", () => ({
-  apiClient: (url: string, options: RequestInit = {}) => fetch(url, options),
-}));
+// apiClient (usado por los servicios) toma el token del AuthStore de Pinia: cada test arranca con un token válido.
+beforeEach(() => {
+  setActivePinia(createPinia());
+  const authStore = useAuthStore();
+  authStore.accessToken = "test-token";
+  authStore.tokenExpiry = Date.now() + 60 * 60 * 1000;
+});
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -25,7 +30,7 @@ describe("collectionApiService: getCollections()", ()=> {
     const result = await getCollections();
 
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/collections/primary/games`, { method: "GET" });
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/collections/primary/games`, expect.objectContaining({ method: "GET" }));
     expect(result).toEqual(mockCollectionsListResponse);
   });
 
