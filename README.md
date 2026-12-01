@@ -9,6 +9,9 @@ Estos comandos se ejecutan con `npm run <script>` para desarrollo, build, previe
 
 > Para debugging en VS Code es necesario tener `.vscode/launch.json`
 
+## Desarrollo local con login
+Para correr `npm run dev` con el login real (Authelia) y la API de desarrollo, desde la red del lab o WireGuard: [docs/desarrollo-local.md](docs/desarrollo-local.md) (incluye cómo importar la CA del lab en Chrome).
+
 ## Testing
 - Framework: [Vitest](https://vitest.dev/)
 - Utilidades: [Vue Test Utils](https://test-utils.vuejs.org/), [jsdom](https://github.com/jsdom/jsdom)
