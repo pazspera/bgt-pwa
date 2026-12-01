@@ -4,6 +4,11 @@ import { createGame } from "./gameApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import { deleteGame } from "./gameApiService";
 
+// apiClient agrega el token del AuthStore (Pinia); acá solo se prueba el servicio, así que pasa directo a fetch.
+vi.mock("@/utils/apiClient", () => ({
+  apiClient: (url: string, options: RequestInit = {}) => fetch(url, options),
+}));
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 describe("gameApiService: createGame()", ()=> {
