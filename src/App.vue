@@ -3,7 +3,7 @@ import BottomNavigation from "@/components/organisms/BottomNavigation.vue";
 import NavBar from "@/components/organisms/NavBar.vue";
 import { useWindowSize } from "@vueuse/core";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
-import { onMounted, ref, type Ref, watch } from "vue";
+import { onMounted, watch } from "vue";
 import { useServerTime } from "@/composables/useServerTime";
 import { useCheckDbHealth } from "@/composables/useCheckDbHealth";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
@@ -17,7 +17,7 @@ const { checkHealth, statusMessage } = useCheckDbHealth();
 const { isSnackbarVisible, message, color, timeout, hide, success, error } = useAppSnackbar();
 
 onMounted(async ()=> {
-  const healthOk = await checkHealth(); 
+  const healthOk = await checkHealth();
   if(healthOk) {
     success(statusMessage.value);
     getSyncedDate();

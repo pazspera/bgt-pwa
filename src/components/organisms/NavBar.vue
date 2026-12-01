@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faBars } from "@fortawesome/free-solid-svg-icons";
+import { faBars, faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { useBreakpoints } from '@vueuse/core';
 import NavigationLink from '@/components/atoms/typography/NavigationLink.vue';
 import ThemeToggler from '@/components/molecules/ThemeToggler.vue';
 import Logo from '@/components/atoms/Logo.vue';
 import { NAVIGATION_TEXT } from '@/constants/navigationText';
+import { useAuthStore } from '@/stores/AuthStore';
+import { logout } from '@/utils/auth';
 
 const drawer = ref(false);
 const breakpoints = useBreakpoints({
@@ -15,6 +17,12 @@ const breakpoints = useBreakpoints({
   desktop: 1024
 })
 const isDesktop = breakpoints.greaterOrEqual("desktop");
+
+const authStore = useAuthStore();
+
+async function handleLogout() {
+  await logout();
+}
 
 defineOptions({ name: 'NavBar' });
 defineExpose({ drawer });
@@ -42,11 +50,21 @@ defineExpose({ drawer });
               {{ NAVIGATION_TEXT.GAMES }}
             </NavigationLink>
             <ThemeToggler class="theme-toggler-desktop" icon-size="var(--font-size-lg)"/>
+            <span v-if="authStore.user" class="username">{{ authStore.user.username }}</span>
+            <span v-else-if="authStore.isAuthenticated" class="username">...</span>
+            <v-btn v-if="authStore.isAuthenticated" variant="text" size="small" @click="handleLogout" title="Cerrar sesión" class="logout-btn">
+              <FontAwesomeIcon :icon="faRightFromBracket" />
+            </v-btn>
           </div>
 
           <!-- Mobile / Tablet toggle: visible <1025px -->
           <div v-if="!isDesktop" class="nav-drawer-icons" data-testid="nav-drawer-icons">
             <ThemeToggler class="show-mobile" icon-size="var(--font-size-lg)" />
+            <span v-if="authStore.user" class="username show-mobile">{{ authStore.user.username }}</span>
+            <span v-else-if="authStore.isAuthenticated" class="username show-mobile">...</span>
+            <v-btn v-if="authStore.isAuthenticated" variant="text" size="small" @click="handleLogout" title="Cerrar sesión" class="show-mobile logout-btn">
+              <FontAwesomeIcon :icon="faRightFromBracket" />
+            </v-btn>
             <v-btn icon class="show-mobile" @click="drawer = !drawer" data-testid="mobile-toggler">
               <FontAwesomeIcon :icon="faBars" color="on-surface" />
             </v-btn>
@@ -142,5 +160,13 @@ defineExpose({ drawer });
   gap: var(--font-size-md);
   padding: var(--font-size-sm); 
 }
-</style>
 
+.logout-btn {
+  margin-left: 8px;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.logout-btn:hover {
+  color: rgb(var(--v-theme-error));
+}
+</style>

@@ -1,7 +1,17 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { getPlayers, getPlayer, deletePlayer, createPlayer, updatePlayer } from "./playerApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import type { PlayersListResponse, PlayerApiResponse, CreatePlayerRequest, UpdatePlayerRequest } from "@/types/domain/playerApi";
+import { setActivePinia, createPinia } from "pinia";
+import { useAuthStore } from "@/stores/AuthStore";
+
+// apiClient (usado por los servicios) toma el token del AuthStore de Pinia: cada test arranca con un token válido.
+beforeEach(() => {
+  setActivePinia(createPinia());
+  const authStore = useAuthStore();
+  authStore.accessToken = "test-token";
+  authStore.tokenExpiry = Date.now() + 60 * 60 * 1000;
+});
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -42,7 +52,7 @@ describe("playerApiService: getPlayers()", ()=> {
     const result = await getPlayers();
 
     expect(result).toEqual(mockResponse);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players?sortBy=created_at&order=asc`, { method: "GET" });
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players?sortBy=created_at&order=asc`, expect.objectContaining({ method: "GET" }));
   });
   
   it("error: resource not found (404)", async ()=> {
@@ -94,7 +104,7 @@ describe("playerApiService: getPlayer()", ()=> {
     const result = await getPlayer(mockResponse.id);
 
     expect(result).toEqual(mockResponse);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${mockResponse.id}`, { method: "GET" });
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${mockResponse.id}`, expect.objectContaining({ method: "GET" }));
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -137,7 +147,7 @@ describe("playerApiService: deletePlayer()", ()=> {
 
     const result = await deletePlayer(playerId);
 
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${playerId}`, { method: "DELETE" });
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${playerId}`, expect.objectContaining({ method: "DELETE" }));
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(result).toBeTruthy();
     expect([200, 204]).toContain(status);
@@ -197,11 +207,11 @@ describe("playerApiService: createPlayer()", ()=> {
 
     expect(result).toEqual(mockResponse);
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players`, {
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players`, expect.objectContaining({
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: expect.objectContaining({ "Content-Type": "application/json" }),
       body: JSON.stringify(newPlayer),
-    })
+    }))
   });
 
   it("error: bad request (400)", async ()=> {
@@ -256,11 +266,11 @@ describe("playerApiService: updatePlayer()", ()=> {
 
     expect(result).toEqual(mockResponse);
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${playerId}`, {
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${playerId}`, expect.objectContaining({
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: expect.objectContaining({ "Content-Type": "application/json" }),
       body: JSON.stringify(updateData),
-    });
+    }));
   });
 
   it("success: no content (204)", async ()=> {
@@ -273,11 +283,11 @@ describe("playerApiService: updatePlayer()", ()=> {
 
     expect(result).toBeTruthy();
     expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${playerId}`, {
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players/${playerId}`, expect.objectContaining({
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: expect.objectContaining({ "Content-Type": "application/json" }),
       body: JSON.stringify(updateData),
-    });
+    }));
   });
 
   it("error: bad request (400)", async ()=> {
