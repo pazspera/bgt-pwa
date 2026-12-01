@@ -46,14 +46,16 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 3000,
     proxy: {
+      // Desarrollo local con login (ver docs/desarrollo-local.md): el token y la API pasan por este proxy porque
+      // Authelia solo habilita CORS para origins https y localhost:3000 es http.
       '/auth': {
-        target: 'https://auth.bgt-auth.local',
+        target: 'https://auth.lonqui.local',
         rewrite: (path) => path.replace(/^\/auth/, ''),
         secure: false,
         changeOrigin: true,
       },
       '/api': {
-        target: 'https://api.bgt-auth.local',
+        target: 'https://bgt-api.lonqui.local',
         secure: false,
         changeOrigin: true,
       },
