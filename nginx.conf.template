@@ -4,15 +4,9 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
-    # Authelia - todo lo relacionado a auth
-    location /auth/ {
-        proxy_pass ${NGINX_AUTH_UPSTREAM};
-        proxy_set_header Host              auth.bgt-auth.local;
-        proxy_set_header X-Real-IP         $remote_addr;
-        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_ssl_verify off;
-        proxy_buffering off;
+    # Configuración del entorno, generada al arrancar: nunca cachearla (cambia entre deploys sin cambiar de nombre).
+    location = /config.js {
+        add_header Cache-Control "no-store";
     }
 
     # Callback OAuth2 - debe ir al frontend SPA
@@ -26,12 +20,6 @@ server {
         proxy_set_header X-Real-IP         $remote_addr;
         proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_ssl_verify off;
-    }
-
-    location /jwks.json {
-        proxy_pass ${NGINX_AUTH_UPSTREAM}jwks.json;
-        proxy_set_header Host auth.bgt-auth.local;
         proxy_ssl_verify off;
     }
 

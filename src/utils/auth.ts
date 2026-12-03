@@ -1,11 +1,13 @@
+import { runtimeEnv } from './runtimeEnv';
+
 const OIDC_CONFIG = {
-  client_id: import.meta.env.VITE_OIDC_CLIENT_ID || 'bgt-auth',
-  redirect_uri: import.meta.env.VITE_OIDC_REDIRECT_URI || 'https://app.bgt-auth.local/callback',
-  scope: import.meta.env.VITE_OIDC_SCOPE || 'openid profile email groups offline_access',
-  authorization_endpoint: import.meta.env.VITE_OIDC_AUTH_ENDPOINT || 'https://auth.bgt-auth.local/api/oidc/authorization',
-  token_endpoint: import.meta.env.VITE_OIDC_TOKEN_ENDPOINT || 'https://auth.bgt-auth.local/api/oidc/token',
-  end_session_endpoint: import.meta.env.VITE_OIDC_LOGOUT_URL || 'https://auth.bgt-auth.local/logout',
-  audience: import.meta.env.VITE_OIDC_AUDIENCE || 'bgt-auth',
+  client_id: runtimeEnv('VITE_OIDC_CLIENT_ID') || 'bgt-auth',
+  redirect_uri: runtimeEnv('VITE_OIDC_REDIRECT_URI') || 'https://app.bgt-auth.local/callback',
+  scope: runtimeEnv('VITE_OIDC_SCOPE') || 'openid profile email groups offline_access',
+  authorization_endpoint: runtimeEnv('VITE_OIDC_AUTH_ENDPOINT') || 'https://auth.bgt-auth.local/api/oidc/authorization',
+  token_endpoint: runtimeEnv('VITE_OIDC_TOKEN_ENDPOINT') || 'https://auth.bgt-auth.local/api/oidc/token',
+  end_session_endpoint: runtimeEnv('VITE_OIDC_LOGOUT_URL') || 'https://auth.bgt-auth.local/logout',
+  audience: runtimeEnv('VITE_OIDC_AUDIENCE') || 'bgt-auth',
   response_type: 'code',
   code_challenge_method: 'S256',
 };
@@ -130,7 +132,9 @@ export async function refreshToken() {
 
 export async function logout() {
   // Revocar refresh token
-  await fetch('/auth/api/oidc/revocation', {
+  // Mismo emisor que el token endpoint (en vite dev es relativo y pasa por el proxy /auth).
+  const revocationEndpoint = OIDC_CONFIG.token_endpoint.replace(/\/token$/, '/revocation');
+  await fetch(revocationEndpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({

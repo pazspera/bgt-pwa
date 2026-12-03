@@ -35,6 +35,8 @@ RUN npm run build
 FROM nginx:alpine
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html
+# Genera /usr/share/nginx/html/config.js con las VITE_OIDC_* del entorno del contenedor (corre antes que nginx)
+COPY --chmod=755 docker/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 
 # nginx:alpine procesa /etc/nginx/templates/*.template automáticamente
 # con envsubst al arrancar el contenedor
