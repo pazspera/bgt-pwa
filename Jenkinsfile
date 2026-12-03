@@ -4,8 +4,8 @@
 //
 // Los VITE_* salen de la credencial de Jenkins 'bgt-auth-env' (archivo .env) y se pasan como build args; el log
 // muestra solo los nombres. Para publicar una versión: subir VERSION (X.Y.Z) en un PR y, al mergear, correr el job.
-// Si VERSION ya está en ghcr, el build falla (tags inmutables). El deploy a docker-dev es un PR en
-// pinic0/local-dev-stack (APP_TAG).
+// Si VERSION ya está en ghcr, el build falla (tags inmutables). Al publicar, dispara local-dev-stack/docker-dev-bump,
+// que abre el PR de deploy en pinic0/local-dev-stack (APP_TAG); el deploy es mergear ese PR.
 def VERSION = ''
 def envVars = [:]
 
@@ -150,6 +150,18 @@ pipeline {
             }
         }
 
+        stage('Proponer deploy') {
+            // Etapa 2 del CD: el job de local-dev-stack abre el PR que cambia APP_TAG en docker-dev. No despliega:
+            // el deploy es mergear ese PR. Si el disparo falla, la imagen ya está publicada: build UNSTABLE, no FAILURE.
+            steps {
+                catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE') {
+                    build job: '/local-dev-stack/docker-dev-bump', wait: false, parameters: [
+                        string(name: 'SERVICE', value: 'bgt-auth'),
+                        string(name: 'TAG', value: env.VERSION),
+                    ]
+                }
+            }
+        }
         stage('Cleanup') {
             steps {
                 script {
