@@ -2,8 +2,9 @@
 // Job de Jenkins "bgt-auth - build new image": Pipeline script from SCM (este repo, rama main, script path Jenkinsfile).
 // El checkout lo hace el job. Corre en jenkins-1 (label docker-agent).
 //
-// Los VITE_* salen de la credencial de Jenkins 'bgt-auth-env' (archivo .env) y se pasan como build args; el log
-// muestra solo los nombres. Para publicar una versión: subir VERSION (X.Y.Z) en un PR y, al mergear, correr el job.
+// Los VITE_* de build (VITE_API_BASE_URL, VITE_MOCK_API) salen de la credencial de Jenkins 'bgt-auth-env' (archivo
+// .env) y se pasan como build args; el log muestra solo los nombres. Las VITE_OIDC_* NO van ahí: son del entorno del
+// contenedor (config.js en runtime) y el Dockerfile ya no las acepta como ARG. Para publicar una versión: subir VERSION (X.Y.Z) en un PR y, al mergear, correr el job.
 // Si VERSION ya está en ghcr, el build falla (tags inmutables). Al publicar, dispara local-dev-stack/docker-dev-bump,
 // que abre el PR de deploy en pinic0/local-dev-stack (APP_TAG); el deploy es mergear ese PR.
 def VERSION = ''
