@@ -58,8 +58,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout() {
+    const tokenToRevoke = refreshToken.value;   // antes de clearTokens: si no, se revocaría "null"
     clearTokens();
-    logoutFn();
+    await logoutFn(tokenToRevoke);
   }
 
   window.addEventListener('storage', (e) => {

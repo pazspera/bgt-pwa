@@ -65,6 +65,9 @@ Abrí `http://localhost:3000` (tiene que ser exactamente esa dirección: es la �
 para volver después del login). Al entrar te redirige al portal de `auth.lonqui.local`; después del login volvés a
 la app.
 
+La configuración del login sale solo de `.env.local` (la app no tiene valores por defecto). Si falta alguna
+`VITE_OIDC_*`, el login no arranca y la consola muestra `Configuración de login incompleta: falta ...`.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable |
