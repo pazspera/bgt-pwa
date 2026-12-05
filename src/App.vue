@@ -2,6 +2,7 @@
 import BottomNavigation from "@/components/organisms/BottomNavigation.vue";
 import NavBar from "@/components/organisms/NavBar.vue";
 import { useWindowSize } from "@vueuse/core";
+import { useRoute } from "vue-router";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import { onMounted, watch } from "vue";
 import { useServerTime } from "@/composables/useServerTime";
@@ -11,6 +12,8 @@ import { useAppSnackbar } from "@/composables/useAppSnackbar";
 defineOptions({ name: "App" });
 
 const { width } = useWindowSize();
+// Páginas públicas (inicio, sin acceso, callback): sin menú ni navegación.
+const route = useRoute();
 
 const { getSyncedDate, timeOffset } = useServerTime();
 const { checkHealth, statusMessage } = useCheckDbHealth();
@@ -35,7 +38,7 @@ watch(timeOffset, (newVal)=> {
 
 <template>
   <v-app>
-    <NavBar v-if="width > 768" />
+    <NavBar v-if="width > 768 && !route.meta.bare" />
     <v-main>
       <v-container class="container-padding">
         <router-view />
@@ -48,7 +51,7 @@ watch(timeOffset, (newVal)=> {
         />
       </v-container>
     </v-main>
-    <v-footer app v-if="width <= 768" height="72">
+    <v-footer app v-if="width <= 768 && !route.meta.bare" height="72">
       <BottomNavigation  />
     </v-footer>
   </v-app>

@@ -24,6 +24,12 @@ onMounted(async () => {
     return;
   }
 
+  // Authelia autenticó pero el usuario no tiene el grupo de BGT: pantalla propia, sin menú.
+  if (new URLSearchParams(window.location.search).get('error') === 'access_denied') {
+    await router.replace({ name: 'AccessDenied' });
+    return;
+  }
+
   try {
     const tokens = await handleCallback();
     authStore.setTokens(tokens);
