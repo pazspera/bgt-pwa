@@ -2,7 +2,6 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router"
 import BoardGamesView from "@/views/BoardGames/BoardGamesView.vue";
 import CallbackView from "@/views/Callback/CallbackView.vue";
 import { useAuthStore } from "@/stores/AuthStore";
-import { login } from "@/utils/auth";
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -26,9 +25,23 @@ export const routes: RouteRecordRaw[] = [
     component: () => import(/*webpackChunkName: "Tipografia" */"@/views/Typography.vue"),
   },
   {
-path: "/callback",
+    path: "/callback",
     name: "Callback",
     component: CallbackView,
+    meta: { public: true, bare: true },
+  },
+  // Públicas y sin menú (bare): quien no tiene sesión o no tiene permiso no ve la app.
+  {
+    path: "/bienvenida",
+    name: "Welcome",
+    component: () => import(/*webpackChunkName: "Access" */"@/views/Access/WelcomeView.vue"),
+    meta: { public: true, bare: true },
+  },
+  {
+    path: "/sin-acceso",
+    name: "AccessDenied",
+    component: () => import(/*webpackChunkName: "Access" */"@/views/Access/AccessDeniedView.vue"),
+    meta: { public: true, bare: true },
   },
   {
     path: "/:catchAll(.*)*",
@@ -37,23 +50,21 @@ path: "/callback",
   }
 ];
 
-const publicRoutes = ['/callback'];
-
 const router = createRouter({
   history: createWebHistory(),
   routes,
 });
 
-router.beforeEach(async (to) => {
-  if (publicRoutes.includes(to.path)) return true;
+// Sin sesión: a la página de inicio (Entrar / Crear cuenta), recordando a dónde iba para volver después del login.
+router.beforeEach((to) => {
+  if (to.meta.public) return true;
 
   const authStore = useAuthStore();
 
   if (authStore.isAuthenticated) return true;
 
   sessionStorage.setItem('redirect_after_login', to.fullPath);
-  await login();
-  return false;
+  return { name: "Welcome" };
 });
 
 export default router;
