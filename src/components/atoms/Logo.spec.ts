@@ -86,6 +86,6 @@ it("renders the correct :to route on the link", ()=> {
 it("renders correct version number", ()=> {
   let wrapper = mountLogo();
 
-  expect(wrapper.text()).toContain(version);
+  expect(wrapper.text()).toContain(`v${version.trim()}`);
 })
 

@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import version from "./../../../VERSION?raw";
+import rawVersion from "./../../../VERSION?raw";
 import BottomNavLabel from "@/components/atoms/typography/BottomNavLabel.vue";
 defineOptions({ name: "Logo" });
+
+// VERSION se lee crudo: sin trim, un salto de línea final (lo agregan muchos editores) terminaría en la etiqueta.
+const version = rawVersion.trim();
 
 </script>
 
