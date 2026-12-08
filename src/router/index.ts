@@ -25,6 +25,11 @@ export const routes: RouteRecordRaw[] = [
     component: () => import(/*webpackChunkName: "Tipografia" */"@/views/Typography.vue"),
   },
   {
+    path: "/mi-cuenta",
+    name: "Account",
+    component: () => import(/*webpackChunkName: "Account" */"@/views/Account/AccountView.vue"),
+  },
+  {
     path: "/callback",
     name: "Callback",
     component: CallbackView,
@@ -41,6 +46,13 @@ export const routes: RouteRecordRaw[] = [
     path: "/sin-acceso",
     name: "AccessDenied",
     component: () => import(/*webpackChunkName: "Access" */"@/views/Access/AccessDeniedView.vue"),
+    meta: { public: true, bare: true },
+  },
+  // Se dio de baja de BGT (la API responde 403 "Account deactivated"): sin menú, como "sin acceso".
+  {
+    path: "/cuenta-de-baja",
+    name: "AccountDeactivated",
+    component: () => import(/*webpackChunkName: "Account" */"@/views/Account/AccountDeactivatedView.vue"),
     meta: { public: true, bare: true },
   },
   {

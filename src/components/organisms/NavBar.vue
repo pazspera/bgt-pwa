@@ -50,7 +50,7 @@ defineExpose({ drawer });
               {{ NAVIGATION_TEXT.GAMES }}
             </NavigationLink>
             <ThemeToggler class="theme-toggler-desktop" icon-size="var(--font-size-lg)"/>
-            <span v-if="authStore.user" class="username">{{ authStore.user.username }}</span>
+            <router-link v-if="authStore.user" :to="{ name: 'Account' }" class="username" title="Mi cuenta" data-testid="account-link">{{ authStore.user.username }}</router-link>
             <span v-else-if="authStore.isAuthenticated" class="username">...</span>
             <v-btn v-if="authStore.isAuthenticated" variant="text" size="small" @click="handleLogout" title="Cerrar sesión" class="logout-btn">
               <FontAwesomeIcon :icon="faRightFromBracket" />
@@ -60,7 +60,7 @@ defineExpose({ drawer });
           <!-- Mobile / Tablet toggle: visible <1025px -->
           <div v-if="!isDesktop" class="nav-drawer-icons" data-testid="nav-drawer-icons">
             <ThemeToggler class="show-mobile" icon-size="var(--font-size-lg)" />
-            <span v-if="authStore.user" class="username show-mobile">{{ authStore.user.username }}</span>
+            <router-link v-if="authStore.user" :to="{ name: 'Account' }" class="username show-mobile" title="Mi cuenta">{{ authStore.user.username }}</router-link>
             <span v-else-if="authStore.isAuthenticated" class="username show-mobile">...</span>
             <v-btn v-if="authStore.isAuthenticated" variant="text" size="small" @click="handleLogout" title="Cerrar sesión" class="show-mobile logout-btn">
               <FontAwesomeIcon :icon="faRightFromBracket" />
@@ -91,6 +91,12 @@ defineExpose({ drawer });
 </template>
 
 <style scoped>
+
+a.username {
+  color: inherit;
+  text-decoration: none;
+}
+
 
 .navbar-row {
   display: flex;
