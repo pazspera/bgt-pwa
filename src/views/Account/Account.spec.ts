@@ -3,7 +3,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { VBtn, VContainer, VRow, VCol } from "vuetify/components";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
-import { ACCOUNT, ACCOUNT_DEACTIVATED } from "@/constants/ui_text/Account";
+import { ACCOUNT, ACCOUNT_ADMIN, ACCOUNT_DEACTIVATED } from "@/constants/ui_text/Account";
 
 vi.mock("@/utils/auth", () => ({
   login: vi.fn(),
@@ -34,6 +34,38 @@ beforeEach(() => {
 });
 
 describe("AccountView", () => {
+  it("a un usuario común no le muestra las bajas ni las pide", () => {
+    const wrapper = mountView(AccountView);
+
+    expect(wrapper.find('[data-testid="account-admin-deactivated"]').exists()).toBe(false);
+    expect(apiClient).not.toHaveBeenCalled();
+  });
+
+  it("a un admin le muestra quién se dio de baja", async () => {
+    authStore.setUser({ username: "nico", name: "Nico", email: "nico@example.com", is_admin: true });
+    vi.mocked(apiClient).mockResolvedValue(new Response(
+      JSON.stringify([{ username: "zeuchi98", name: "zeus 98", deactivated_at: "2026-12-08T22:37:20Z" }]),
+      { status: 200 },
+    ));
+    const wrapper = mountView(AccountView);
+    await flushPromises();
+
+    expect(vi.mocked(apiClient).mock.calls[0][0]).toMatch(/v1\/users\/deactivated$/);
+    const section = wrapper.get('[data-testid="account-admin-deactivated"]').text();
+    expect(section).toContain(ACCOUNT_ADMIN.DEACTIVATED_TITLE);
+    expect(section).toContain("zeuchi98");
+    expect(section).toContain("zeus 98");
+  });
+
+  it("a un admin le avisa si no se pudo cargar la lista", async () => {
+    authStore.setUser({ username: "nico", name: "Nico", email: "nico@example.com", is_admin: true });
+    vi.mocked(apiClient).mockResolvedValue(new Response("nope", { status: 403 }));
+    const wrapper = mountView(AccountView);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain(ACCOUNT_ADMIN.DEACTIVATED_ERROR);
+  });
+
   it("muestra los datos del usuario", () => {
     const wrapper = mountView(AccountView);
 
