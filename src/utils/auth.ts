@@ -169,21 +169,26 @@ export async function refreshToken() {
   };
 }
 
-// Revoca el refresh token en Authelia (RFC 7009). Nunca falla: si Authelia no responde, el token vence solo.
+// Revoca el refresh token en Authelia (RFC 7009). Nunca falla (ni por configuración incompleta ni por red): quien la
+// llama sigue igual (logout, /sin-acceso); si no se pudo revocar, el token vence solo.
 // Mismo emisor que el token endpoint (en vite dev es relativo y pasa por el proxy /auth).
 export async function revokeRefreshToken(token: string | null) {
   if (!token) return;
-  const OIDC = oidcConfig();
-  const revocationEndpoint = OIDC.token_endpoint.replace(/\/token$/, '/revocation');
-  await fetch(revocationEndpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({
-      token,
-      token_type_hint: 'refresh_token',
-      client_id: OIDC.client_id,
-    }),
-  }).catch(() => {});
+  try {
+    const OIDC = oidcConfig();
+    const revocationEndpoint = OIDC.token_endpoint.replace(/\/token$/, '/revocation');
+    await fetch(revocationEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        token,
+        token_type_hint: 'refresh_token',
+        client_id: OIDC.client_id,
+      }),
+    });
+  } catch {
+    // ver arriba
+  }
 }
 
 // refreshTokenToRevoke: por defecto el de localStorage. Quien borre el storage antes de llamar (AuthStore) tiene que
