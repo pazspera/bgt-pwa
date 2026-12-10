@@ -40,10 +40,17 @@ onMounted(async () => {
     });
     if (userRes.ok) {
       authStore.setUser(await userRes.json());
-    } else if (userRes.status === 403 && (await userRes.text()).includes('Account deactivated')) {
-      // Se dio de baja de BGT: no entra (la API no le vuelve a crear la cuenta).
-      await router.replace({ name: 'AccountDeactivated' });
-      return;
+    } else if (userRes.status === 403) {
+      const text = await userRes.text();
+      if (text.includes('Account deactivated')) {
+        // Se dio de baja de BGT: no entra (la API no le vuelve a crear la cuenta).
+        await router.replace({ name: 'AccountDeactivated' });
+        return;
+      }
+      if (text.includes('No access')) {
+        // Sin el grupo de BGT: apiClient ya soltó la sesión y fue a /sin-acceso; no pisar esa navegación.
+        return;
+      }
     }
 
     const redirect = sessionStorage.getItem('redirect_after_login') || '/';
