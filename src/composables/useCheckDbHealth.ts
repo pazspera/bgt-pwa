@@ -17,18 +17,18 @@ export function useCheckDbHealth() {
       });
 
       if(!response.ok) {
-        throw new Error(API_ERROR_MESSAGES.HEALTH_ERROR(response.status));
+        statusMessage.value = API_ERROR_MESSAGES.HEALTH_ERROR(response.status);
+        return false;
       }
-      
+
       // gets the serverDate and syncs it to use on the whole app
       let data = await response.json();
       const serverDate = data.serverTime;
       syncWithServer(serverDate);
 
-      statusMessage.value = API_ERROR_MESSAGES.HEALTH_SUCCESS;
       return true;
-    } catch(err) {
-      statusMessage.value = err.message;
+    } catch {
+      statusMessage.value = API_ERROR_MESSAGES.HEALTH_NETWORK_ERROR;
       return false;
     }
   }
