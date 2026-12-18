@@ -15,17 +15,13 @@ const { width } = useWindowSize();
 // Páginas públicas (inicio, sin acceso, callback): sin menú ni navegación.
 const route = useRoute();
 
-const { getSyncedDate, timeOffset } = useServerTime();
+const { timeOffset } = useServerTime();
 const { checkHealth, statusMessage } = useCheckDbHealth();
-const { isSnackbarVisible, message, color, timeout, hide, success, error } = useAppSnackbar();
+const { isSnackbarVisible, message, color, timeout, hide, error } = useAppSnackbar();
 
 onMounted(async ()=> {
   const healthOk = await checkHealth();
-  if(healthOk) {
-    success(statusMessage.value);
-    getSyncedDate();
-    console.log(timeOffset.value);
-  } else {
+  if(!healthOk) {
     error(statusMessage.value);
   }
 })

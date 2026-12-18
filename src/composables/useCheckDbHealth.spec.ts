@@ -30,7 +30,7 @@ describe("checkHealth()", () => {
     const result = await checkHealth();
 
     // Assert
-    expect(statusMessage.value).toBe(API_ERROR_MESSAGES.HEALTH_SUCCESS);
+    expect(statusMessage.value).toBe("");
     expect(result).toBe(true);
     // checks useServerTime was called successfully
     expect(timeOffset.value).not.toBe(0);
@@ -57,8 +57,8 @@ describe("checkHealth()", () => {
 
   it("check network error response from fetch", async ()=> {
     // Act
-    // mock network error response 
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Falló la conexión con el servidor")));
+    // mock network error response
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 
     // call composable
     const { checkHealth, statusMessage } = useCheckDbHealth();

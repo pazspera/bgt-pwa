@@ -3,6 +3,8 @@ import { useAppSnackbar } from "./useAppSnackbar";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import { StatusColors, SnackbarDisplayTimes } from "@/types/general";
 
+const SUCCESS_MESSAGE = "Operación exitosa";
+
 const expectInitialValues = (isSnackbarVisible: boolean, message: string, color: string, timeout: number) => {
   expect(isSnackbarVisible).toBe(false);
   expect(message).toBe("");
@@ -12,7 +14,7 @@ const expectInitialValues = (isSnackbarVisible: boolean, message: string, color:
 
 const expectSuccess = (isSnackbarVisible: boolean, message: string, color: string, timeout: number) => {
   expect(isSnackbarVisible).toBe(true);
-  expect(message).toBe(API_ERROR_MESSAGES.HEALTH_SUCCESS);
+  expect(message).toBe(SUCCESS_MESSAGE);
   expect(color).toBe(StatusColors.Success);
   expect(timeout).toBe(SnackbarDisplayTimes.Short);
 }
@@ -31,7 +33,7 @@ describe("useAppSnackbar", () => {
     // test default state
     expectInitialValues(isSnackbarVisible.value, message.value, color.value, timeout.value);
     
-    success(API_ERROR_MESSAGES.HEALTH_SUCCESS);
+    success(SUCCESS_MESSAGE);
 
     expectSuccess(isSnackbarVisible.value, message.value, color.value, timeout.value);
   });
@@ -94,7 +96,7 @@ describe("useAppSnackbar", () => {
     // test default state
     expectInitialValues(isSnackbarVisible.value, message.value, color.value, timeout.value);
 
-    success(API_ERROR_MESSAGES.HEALTH_SUCCESS);
+    success(SUCCESS_MESSAGE);
 
     expect(isSnackbarVisible.value).toBe(true);
 
@@ -109,7 +111,7 @@ describe("useAppSnackbar", () => {
     // test default state
     expectInitialValues(isSnackbarVisible.value, message.value, color.value, timeout.value);
 
-    success(API_ERROR_MESSAGES.HEALTH_SUCCESS);
+    success(SUCCESS_MESSAGE);
     expectSuccess(isSnackbarVisible.value, message.value, color.value, timeout.value);
     
     error(API_ERROR_MESSAGES.HEALTH_ERROR(500));
