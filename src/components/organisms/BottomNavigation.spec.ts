@@ -141,16 +141,28 @@ describe("BottomNavigation", () => {
     expect(wrapper.get('[data-testid="user-menu-btn"]').text()).toBe("?");
   });
 
-  it("el color del avatar es determinista para el mismo usuario", () => {
+  it("el botón del avatar es verde como los demás y el círculo tiene color determinista", () => {
     const { wrapper } = setup();
-    const style1 = wrapper.get('[data-testid="user-menu-btn"]').attributes("style");
+    const buttons = wrapper.findAll('[data-testid="bottom-nav-button"]');
+    const avatarBtn = wrapper.get('[data-testid="user-menu-btn"]');
+
+    // Mismo estilo que Ludoteca/Jugadores/Partidas: flat y color primary
+    expect(avatarBtn.classes()).toContain("bg-primary");
+    expect(avatarBtn.classes()).toContain("v-btn--variant-flat");
+    expect(avatarBtn.classes().filter((c) => c.startsWith("bg-")))
+      .toEqual(buttons[0].classes().filter((c) => c.startsWith("bg-")));
+
+    // El círculo con la inicial va centrado en el botón, con color determinista
+    const circle1 = wrapper.get('[data-testid="user-avatar-circle"]');
+    const style1 = circle1.attributes("style");
 
     const { wrapper: wrapper2 } = setup();
-    const style2 = wrapper2.get('[data-testid="user-menu-btn"]').attributes("style");
+    const style2 = wrapper2.get('[data-testid="user-avatar-circle"]').attributes("style");
 
     // jsdom normaliza hsl() a rgb(): verificamos que sea igual entre montajes y que tenga color
     expect(style1).toBe(style2);
     expect(style1).toContain("background-color");
+    expect(circle1.text()).toBe("A");
   });
 
   it("al tocar el avatar se abre el menú con las opciones de perfil", async () => {

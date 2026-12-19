@@ -81,15 +81,15 @@ const getUserColor = () => {
       <template v-slot:activator="{ props }">
         <v-btn
           v-bind="props"
-          variant="tonal"
-          rounded="full"
-          size="large"
-          class="user-avatar-btn"
-          :style="{ backgroundColor: getUserColor() }"
+          color="primary"
+          variant="flat"
+          class="bottom-nav__button"
           aria-label="Menú de usuario"
           data-testid="user-menu-btn"
         >
-          <span class="user-initial">{{ getUserInitial() }}</span>
+          <v-avatar size="32" :style="{ backgroundColor: getUserColor() }" data-testid="user-avatar-circle">
+            <span class="text-subtitle-2 font-weight-bold">{{ getUserInitial() }}</span>
+          </v-avatar>
         </v-btn>
       </template>
 
@@ -160,6 +160,14 @@ const getUserColor = () => {
   padding: 0 !important;
   z-index: 1;
   position: static !important;
+}
+
+/* Mismo tratamiento de esquinas que BottomNavButton (su scoped no llega acá) */
+.bottom-nav__button {
+  border-bottom-left-radius: 0px;
+  border-bottom-right-radius: 0px;
+  border-top-left-radius: 0px;
+  border-top-right-radius: 0px;
 }
 
 .nav-link {
