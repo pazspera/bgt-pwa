@@ -32,7 +32,7 @@ Estos comandos se ejecutan con `npm run <script>` para desarrollo, build, previe
 ## Desarrollo local con login
 Para correr `npm run dev` con el login real (Authelia) y la API de desarrollo, desde la red del lab o WireGuard: [docs/desarrollo-local.md](docs/desarrollo-local.md) (incluye cómo importar la CA del lab en Chrome).
 
-Funcionalidades en diseño: [docs/funcionalidades/](docs/funcionalidades/) (por ejemplo, [buscar y agregar juegos a la ludoteca](docs/funcionalidades/ludoteca-agregar-juegos.md) o [ludotecas compartidas](docs/funcionalidades/ludotecas-compartidas.md)).
+Funcionalidades en diseño: [docs/funcionalidades/](docs/funcionalidades/) (por ejemplo, [buscar y agregar juegos a la ludoteca](docs/funcionalidades/ludoteca-agregar-juegos.md)).
 
 ## Testing
 - Framework: [Vitest](https://vitest.dev/)
