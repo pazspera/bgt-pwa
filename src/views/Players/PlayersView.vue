@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, type Ref, onBeforeMount, computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import AddPlayerSheet from "@/components/organisms/AddPlayerSheet.vue";
 import EditPlayerSheet from "@/components/organisms/EditPlayerSheet.vue";
 import { usePlayersApi } from "@/composables/usePlayersApi";
@@ -91,6 +92,8 @@ const handlePlayerAdded = async (newPlayer: CreatePlayerRequest)=> {
     // faster ui update for the user
     players.value.push(playerCreated);
     isSheetVisible.value = false;
+    // the new player is the last one: go to its page so it's visible
+    if(currentPage.value !== totalPages.value) goToPage(totalPages.value);
     success(PLAYER_STATUS.CREATED(formattedName));
   } catch (error) {
     error(PLAYER_STATUS.ERROR.CREATE);
@@ -147,6 +150,31 @@ const sortedPlayers = computed(()=> {
   return [...players.value].sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 })
 
+// PAGINATION
+// the whole list is already loaded, so each page is a slice of it
+// the page lives in the url (?page=2), same as GamesView
+const ITEMS_PER_PAGE = 12;
+const route = useRoute();
+const router = useRouter();
+
+const totalPages = computed(() => Math.max(1, Math.ceil(sortedPlayers.value.length / ITEMS_PER_PAGE)));
+
+// a page out of range (edited url, or last player of the page deleted) shows the closest one
+const currentPage = computed(() => {
+  const page = parseInt(String(route.query.page)) || 1;
+  return Math.min(Math.max(page, 1), totalPages.value);
+})
+
+const pagePlayers = computed(() => {
+  const start = (currentPage.value - 1) * ITEMS_PER_PAGE;
+  return sortedPlayers.value.slice(start, start + ITEMS_PER_PAGE);
+})
+
+const goToPage = (page: number) => {
+  router.push({ query: page === 1 ? {} : { page: String(page) } });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 </script>
 
 <template>
@@ -182,7 +210,7 @@ const sortedPlayers = computed(()=> {
 
     <CardGrid
       v-else-if="players && players.length > 0"
-      :data="sortedPlayers"
+      :data="pagePlayers"
       type="player"
       @delete-player="handleDeletePlayer"
       @edit-player="handleEditPlayer"
@@ -193,6 +221,18 @@ const sortedPlayers = computed(()=> {
       <v-col>
         <SubsectionTitle>{{ GENERAL_UI_TEXT.NO_DATA_PLAYERS_TITLE }}</SubsectionTitle>
         <BodyText>{{ GENERAL_UI_TEXT.NO_DATA_PLAYERS_CTA }}</BodyText>
+      </v-col>
+    </v-row>
+
+    <!-- pagination -->
+    <v-row v-if="totalPages > 1 && !loadingList && !errorList" class="mt-4">
+      <v-col>
+        <v-pagination
+          :model-value="currentPage"
+          :length="totalPages"
+          data-testid="players-pagination"
+          @update:model-value="goToPage"
+        />
       </v-col>
     </v-row>
 

@@ -52,9 +52,36 @@ describe("playerApiService: getPlayers()", ()=> {
     const result = await getPlayers();
 
     expect(result).toEqual(mockResponse);
-    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players?sortBy=created_at&order=asc`, expect.objectContaining({ method: "GET" }));
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/players?sortBy=created_at&order=asc&limit=100&offset=0`, expect.objectContaining({ method: "GET" }));
   });
   
+  it("success: requests every page until it has all the players", async ()=> {
+    const all = Array.from({ length: 150 }, (_, i) => ({
+      id: String(i), name: `Jugador ${i}`, is_registered: false, created_at: "", updated_at: "",
+    }));
+    vi.spyOn(global, "fetch").mockImplementation(async (url) => {
+      const params = new URL(String(url), "http://localhost").searchParams;
+      const offset = Number(params.get("offset"));
+      const limit = Number(params.get("limit"));
+      return { ok: true, json: async () => ({ total: 150, limit, offset, data: all.slice(offset, offset + limit) }) } as unknown as Response;
+    });
+
+    const result = await getPlayers();
+
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(result.data).toEqual(all);
+  });
+
+  it("success: an empty page stops the requests even if the total is higher", async ()=> {
+    vi.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ total: 5, limit: 100, offset: 0, data: [] }),
+    } as unknown as Response);
+
+    expect((await getPlayers()).data).toEqual([]);
+    expect(global.fetch).toHaveBeenCalledOnce();
+  });
+
   it("error: resource not found (404)", async ()=> {
     vi.spyOn(global, "fetch").mockResolvedValueOnce({
       ok: false,
