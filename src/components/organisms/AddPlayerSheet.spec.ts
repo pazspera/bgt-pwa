@@ -1,10 +1,11 @@
-import { it, describe, expect, beforeEach } from "vitest";
+import { it, describe, expect, beforeEach, afterEach, vi } from "vitest";
 import { createWrapperError, mount } from "@vue/test-utils";
 import { setTextInputValue } from "@/tests/utils/form-helpers";
 import { nextTick } from "vue";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 import { VBottomSheet, VContainer, VTextField, VBtn, VSheet, VAlert } from "vuetify/components";
 import AddPlayerSheet from "./AddPlayerSheet.vue";
+import * as UserApiService from "@/api/userApiService";
 import { AddPlayerSheetText } from "@/constants/ui_text/AddPlayerSheet";
  
 const vuetify = createVuetifyForTest({ VBottomSheet, VContainer, VTextField, VBtn, VSheet, VAlert });
@@ -264,4 +265,65 @@ describe("Validations", ()=> {
       [{ name : threeLetters }]
     ])
   })
+});
+
+describe("Usuarios de BGT", ()=> {
+  const nico = { id: "u1", name: "Nico Prueba", username: "nico" };
+  const ana = { id: "u2", name: "Ana Prueba", username: "ana" };
+
+  beforeEach(()=> {
+    vi.useFakeTimers();
+  });
+
+  afterEach(()=> {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const search = async (text: string, props = {}) => {
+    const spy = vi.spyOn(UserApiService, "searchUsers").mockResolvedValue([nico, ana]);
+    const wrapper = mountAddPlayerSheet({ props });
+    await setTextInputValue(wrapper, "input-player-name", text);
+    await vi.advanceTimersByTimeAsync(300);
+    return { wrapper, spy, rows: () => wrapper.findAll('[data-testid="user-search-result"]') };
+  };
+
+  it("al escribir busca usuarios (sin el @) y al elegir uno lo agrega vinculado", async ()=> {
+    const { wrapper, spy, rows } = await search("@nico");
+
+    expect(spy.mock.calls[0][0]).toBe("nico");
+    expect(rows()[0].text()).toContain("@nico");
+
+    await rows()[0].trigger("click");
+    expect(wrapper.emitted("playerAdded")).toEqual([[{ name: "Nico Prueba", user_id: "u1" }]]);
+  });
+
+  it("no deja elegir uno que ya está en la lista", async ()=> {
+    const { rows } = await search("prueba", { linkedUserIds: ["u1"] });
+
+    expect(rows()[0].attributes("disabled")).toBeDefined();
+    expect(rows()[1].attributes("disabled")).toBeUndefined();
+  });
+
+  it("si la búsqueda falla se puede agregar igual, sin cuenta", async ()=> {
+    vi.spyOn(UserApiService, "searchUsers").mockRejectedValue(new Error("500"));
+    const wrapper = mountAddPlayerSheet();
+    await setTextInputValue(wrapper, "input-player-name", "Abuela");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(wrapper.get('[data-testid="user-search-results"]').text()).toContain("500");
+
+    vi.useRealTimers(); // la validación del formulario los necesita
+    await wrapper.vm.submitForm();
+    expect(wrapper.emitted("playerAdded")).toEqual([[{ name: "Abuela" }]]);
+  });
+
+  it("al reabrir la hoja el campo está vacío", async ()=> {
+    const { wrapper, rows } = await search("nico");
+    await wrapper.setProps({ modelValue: false });
+    await wrapper.setProps({ modelValue: true });
+    await nextTick();
+
+    expect(wrapper.get('[data-testid="input-player-name"] input').element.value).toBe("");
+    expect(rows()).toHaveLength(0);
+  });
 });

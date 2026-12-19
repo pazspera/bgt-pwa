@@ -12,6 +12,11 @@ export const API_ERROR_MESSAGES = {
   UPDATE_PLAYER_ERROR: (status: number) => `Error ${status}: No se pudo actualizar el jugador`,
   UPDATE_PLAYER_NOT_FOUND: (status: number, id: string) => `Jugador con id ${id} no encontrado`,
 
+  PLAYER_USER_TAKEN: "Ya tenés un jugador vinculado a ese usuario",
+  LINK_PLAYER_ERROR: (status: number) => `Error ${status}: No se pudo vincular el jugador`,
+  UNLINK_PLAYER_ERROR: (status: number) => `Error ${status}: No se pudo desvincular el jugador`,
+  SEARCH_USERS_FAILED: (status: number) => `Error ${status}: No se pudo buscar usuarios`,
+
   UNKNOWN_ERROR: (message: string) => message ? `${message}` : "Error desconocido",
 
   NETWORK_ERROR: "Error de conexión",

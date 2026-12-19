@@ -26,6 +26,7 @@ export interface PlayerInGame {
   is_winner: boolean,
   player_name: string,
   is_registered?: boolean,
+  username?: string,
 }
 
 export interface CreateGameRequest {

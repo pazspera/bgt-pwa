@@ -3,6 +3,9 @@ export const AddPlayerSheetText = {
   labels: {
     playerName: "Nombre"
   },
+  hints: {
+    account: "Si usa BGT, elegilo de la lista que aparece al escribir. Si no, tocá Agregar.",
+  },
   buttons: {
     add: "Agregar",
     cancel: "Cancelar"

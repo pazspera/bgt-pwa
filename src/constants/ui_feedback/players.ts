@@ -5,6 +5,7 @@ export const PLAYER_STATUS = {
   ERROR: {
     CREATE: "No se pudo crear el jugador",
     CREATE_ALREADY_EXISTS: (name: string) => `El jugador ${name} ya existe, intentá con otro nombre`,
+    CREATE_LINKED_NAME_EXISTS: (name: string) => `Ya tenés un jugador llamado ${name}. Si es la misma persona, vinculalo desde Editar.`,
     UPDATE: "No se pudo actualizar el jugador",
     DELETE: (name: string) => `No se pudo eliminar el jugador "${name}"`,
   }
