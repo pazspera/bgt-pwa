@@ -2,6 +2,7 @@ import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
 import router from "./router";
+import { listenInstallPrompt } from "./composables/useInstallPrompt";
 import "vuetify/styles";
 import "./style.css";
 import { createVuetify, useTheme } from "vuetify";
@@ -150,6 +151,8 @@ library.add(
   faFloppyDisk, faCircleCheck, faTrophy, faUserGroup, faClock, faMagnifyingGlass,
   faTimesCircle
 );
+
+listenInstallPrompt();
 
 // Initialize app
 let app = createApp(App);

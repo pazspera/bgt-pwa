@@ -46,6 +46,7 @@ const mountNavbar = (compact = false) => {
           `
         },
         NavigationLink: NavigationLinkStub,
+        NotificationBell: true,
         UserMenu: { name: "UserMenu", template: `<div data-testid="user-menu" />` },
       }
     }

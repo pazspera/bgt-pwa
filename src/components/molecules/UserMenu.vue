@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { faRightFromBracket, faUser, faSun, faMoon } from "@fortawesome/free-solid-svg-icons";
+import { faRightFromBracket, faUser, faSun, faMoon, faDownload } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { useTheme } from 'vuetify/lib/composables/theme';
 import { useAuthStore } from '@/stores/AuthStore';
 import { logout } from '@/utils/auth';
+import { useInstallPrompt } from '@/composables/useInstallPrompt';
+import { INSTALL_TEXT } from '@/constants/ui_text/Notifications';
 import { USER_MENU } from '@/constants/ui_text/UserMenu';
 
 // Avatar con el menú de la cuenta (tema, Mi cuenta, Cerrar sesión). Va en la barra de arriba, en todos los tamaños.
@@ -15,6 +17,13 @@ const theme = useTheme();
 const isDark = computed(() => theme.global.current.value.dark);
 
 const menuOpen = ref(false);
+
+const { installMode, install } = useInstallPrompt();
+
+const handleInstall = () => {
+  menuOpen.value = false;
+  install();
+}
 
 const toggleTheme = () => {
   theme.change(isDark.value ? "lightTheme" : "darkTheme");
@@ -80,6 +89,19 @@ const avatarColor = computed(() => {
             <FontAwesomeIcon :icon="faUser" class="menu-icon me-3" />
           </template>
           <v-list-item-title>{{ USER_MENU.ACCOUNT }}</v-list-item-title>
+        </v-list-item>
+
+        <!-- En iPhone no se puede abrir el instalador: solo los pasos. -->
+        <v-list-item
+          v-if="installMode"
+          v-bind="installMode === 'button' ? { onClick: handleInstall } : {}"
+          data-testid="menu-install"
+        >
+          <template v-slot:prepend>
+            <FontAwesomeIcon :icon="faDownload" class="menu-icon me-3" />
+          </template>
+          <v-list-item-title>{{ INSTALL_TEXT.MENU }}</v-list-item-title>
+          <div v-if="installMode === 'steps'" class="text-caption">{{ INSTALL_TEXT.STEPS }}</div>
         </v-list-item>
 
         <v-list-item @click="handleLogout" class="text-error" data-testid="menu-logout">
