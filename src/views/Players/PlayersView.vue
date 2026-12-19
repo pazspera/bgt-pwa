@@ -16,6 +16,7 @@ import DisplayTitle from "@/components/atoms/typography/DisplayTitle.vue";
 import SubsectionTitle from "@/components/atoms/typography/SubsectionTitle.vue";
 import BodyText from "@/components/atoms/typography/BodyText.vue";
 import AppButton from "@/components/atoms/buttons/AppButton.vue";
+import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
 import { useDocumentTitle } from "@/composables/useDocumentTitle";
 import { DOCUMENT_TITLES } from "@/constants/documentTitles";
@@ -67,7 +68,7 @@ const confirmDelete = async () => {
 
     isDeleteDialogVisible.value = false;
     success(PLAYER_STATUS.DELETED(selectedPlayer.value.name))
-  } catch (error) {
+  } catch {
     isDeleteDialogVisible.value = false;
     error(PLAYER_STATUS.ERROR.DELETE(selectedPlayer.value.name))
   } finally {
@@ -95,7 +96,7 @@ const handlePlayerAdded = async (newPlayer: CreatePlayerRequest)=> {
     // the new player is the last one: go to its page so it's visible
     if(currentPage.value !== totalPages.value) goToPage(totalPages.value);
     success(PLAYER_STATUS.CREATED(formattedName));
-  } catch (error) {
+  } catch {
     error(PLAYER_STATUS.ERROR.CREATE);
   }
 }
@@ -120,7 +121,7 @@ const handlePlayerUpdated = async (updatedPlayer: { id: string, name: UpdatePlay
 
     isEditSheetVisible.value = false;
     success(PLAYER_STATUS.UPDATED(formattedRequest.name))
-  } catch (error) {
+  } catch {
     error(errorUpdate.value || PLAYER_STATUS.ERROR.UPDATE)
   }
 
