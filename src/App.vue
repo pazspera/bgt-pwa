@@ -2,19 +2,21 @@
 import BottomNavigation from "@/components/organisms/BottomNavigation.vue";
 import NavBar from "@/components/organisms/NavBar.vue";
 import { useWindowSize } from "@vueuse/core";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import AppUpdateNotice from "@/components/molecules/AppUpdateNotice.vue";
 import { onMounted, watch } from "vue";
 import { useServerTime } from "@/composables/useServerTime";
 import { useCheckDbHealth } from "@/composables/useCheckDbHealth";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
+import { refreshUser } from "@/utils/refreshUser";
 
 defineOptions({ name: "App" });
 
 const { width } = useWindowSize();
 // Páginas públicas (inicio, sin acceso, callback): sin menú ni navegación.
 const route = useRoute();
+const router = useRouter();
 
 const { timeOffset } = useServerTime();
 const { checkHealth, statusMessage } = useCheckDbHealth();
@@ -25,6 +27,12 @@ onMounted(async ()=> {
   if(!healthOk) {
     error(statusMessage.value);
   }
+})
+
+// Recién con la primera navegación resuelta se sabe si hay sesión: sin ella el router lleva a una página pública.
+onMounted(async () => {
+  await router.isReady();
+  if (!route.meta.public) refreshUser();
 })
 
 watch(timeOffset, (newVal)=> {

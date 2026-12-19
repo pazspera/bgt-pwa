@@ -32,6 +32,8 @@ onMounted(async () => {
 
   try {
     const tokens = await handleCallback();
+    // Puede quedar guardado el usuario de una sesión anterior: si /users/me falla, no mostrar sus datos.
+    authStore.setUser(null);
     authStore.setTokens(tokens);
 
     const userRes = await apiClient(`${API_BASE_URL}v1/users/me`, {
