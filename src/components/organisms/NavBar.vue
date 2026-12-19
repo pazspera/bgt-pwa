@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { faBars, faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
+import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { useBreakpoints } from '@vueuse/core';
 import NavigationLink from '@/components/atoms/typography/NavigationLink.vue';
-import ThemeToggler from '@/components/molecules/ThemeToggler.vue';
+import UserMenu from '@/components/molecules/UserMenu.vue';
 import Logo from '@/components/atoms/Logo.vue';
 import { NAVIGATION_TEXT } from '@/constants/navigationText';
-import { useAuthStore } from '@/stores/AuthStore';
-import { logout } from '@/utils/auth';
+
+// compact: celular. Barra baja, solo con el logo y el menú de la cuenta; las secciones están en BottomNavigation.
+defineProps<{ compact?: boolean }>();
 
 const drawer = ref(false);
 const breakpoints = useBreakpoints({
@@ -18,19 +19,20 @@ const breakpoints = useBreakpoints({
 })
 const isDesktop = breakpoints.greaterOrEqual("desktop");
 
-const authStore = useAuthStore();
-
-async function handleLogout() {
-  await logout();
-}
-
 defineOptions({ name: 'NavBar' });
 defineExpose({ drawer });
 
 </script>
 
 <template>
-  <v-app-bar app color="surface" role="navigation" aria-label="Navegación principal" data-testid="app-bar">
+  <v-app-bar
+    app
+    color="surface"
+    :height="compact ? 48 : 64"
+    :role="compact ? undefined : 'navigation'"
+    :aria-label="compact ? undefined : 'Navegación principal'"
+    data-testid="app-bar"
+  >
     <v-container class="container-padding">
       <v-row align="center" justify="space-between" class=" navbar-row">
         <div class="d-flex align-center logo-container">
@@ -39,7 +41,7 @@ defineExpose({ drawer });
 
         <div class="d-flex align-center">
           <!-- Desktop links: visible >=1024px -->
-          <div v-if="isDesktop" class="nav-links" data-testid="desktop-nav-links">
+          <div v-if="isDesktop && !compact" class="nav-links" data-testid="desktop-nav-links">
             <NavigationLink :to="{ name: 'BoardGames' }">
               {{ NAVIGATION_TEXT.BOARDGAMES }}
             </NavigationLink>
@@ -49,23 +51,15 @@ defineExpose({ drawer });
             <NavigationLink :to="{ name: 'Games' }">
               {{ NAVIGATION_TEXT.GAMES }}
             </NavigationLink>
-            <ThemeToggler class="theme-toggler-desktop" icon-size="var(--font-size-lg)"/>
-            <router-link v-if="authStore.user" :to="{ name: 'Account' }" class="username" title="Mi cuenta" data-testid="account-link">{{ authStore.user.username }}</router-link>
-            <span v-else-if="authStore.isAuthenticated" class="username">...</span>
-            <v-btn v-if="authStore.isAuthenticated" variant="text" size="small" @click="handleLogout" title="Cerrar sesión" class="logout-btn">
-              <FontAwesomeIcon :icon="faRightFromBracket" />
-            </v-btn>
           </div>
 
-          <!-- Mobile / Tablet toggle: visible <1025px -->
-          <div v-if="!isDesktop" class="nav-drawer-icons" data-testid="nav-drawer-icons">
-            <ThemeToggler class="show-mobile" icon-size="var(--font-size-lg)" />
-            <router-link v-if="authStore.user" :to="{ name: 'Account' }" class="username show-mobile" title="Mi cuenta">{{ authStore.user.username }}</router-link>
-            <span v-else-if="authStore.isAuthenticated" class="username show-mobile">...</span>
-            <v-btn v-if="authStore.isAuthenticated" variant="text" size="small" @click="handleLogout" title="Cerrar sesión" class="show-mobile logout-btn">
-              <FontAwesomeIcon :icon="faRightFromBracket" />
-            </v-btn>
-            <v-btn icon class="show-mobile" @click="drawer = !drawer" data-testid="mobile-toggler">
+          <div :class="{ 'ml-5': isDesktop && !compact }">
+            <UserMenu />
+          </div>
+
+          <!-- Tablet: los links van en el drawer -->
+          <div v-if="!isDesktop && !compact" class="nav-drawer-icons" data-testid="nav-drawer-icons">
+            <v-btn icon aria-label="Abrir menú de navegación" @click="drawer = !drawer" data-testid="mobile-toggler">
               <FontAwesomeIcon :icon="faBars" color="on-surface" />
             </v-btn>
           </div>
@@ -74,8 +68,8 @@ defineExpose({ drawer });
     </v-container>
   </v-app-bar>
 
-  <!-- Drawer for mobile/tablet -->
-  <v-navigation-drawer v-model="drawer" temporary location="right" class="nav-drawer" data-testid="navigation-drawer">
+  <!-- Drawer for tablet -->
+  <v-navigation-drawer v-if="!compact" v-model="drawer" temporary location="right" class="nav-drawer" data-testid="navigation-drawer">
     <v-list nav class="nav-drawer-list">
       <NavigationLink :to="{ name: 'BoardGames' }" link @click="drawer = false">
         {{ NAVIGATION_TEXT.BOARDGAMES }}
@@ -91,12 +85,6 @@ defineExpose({ drawer });
 </template>
 
 <style scoped>
-
-a.username {
-  color: inherit;
-  text-decoration: none;
-}
-
 
 .navbar-row {
   display: flex;
@@ -165,14 +153,5 @@ a.username {
   flex-direction: column;
   gap: var(--font-size-md);
   padding: var(--font-size-sm); 
-}
-
-.logout-btn {
-  margin-left: 8px;
-  color: rgb(var(--v-theme-on-surface));
-}
-
-.logout-btn:hover {
-  color: rgb(var(--v-theme-error));
 }
 </style>

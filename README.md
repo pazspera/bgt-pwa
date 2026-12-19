@@ -1,5 +1,25 @@
 # BGT PWA
 
+## Instalar la app
+BGT se instala desde el navegador, sin tienda de aplicaciones. Una vez instalada tiene su propio ícono y abre a pantalla completa. Sin conexión muestra la última ludoteca cargada; cuando hay una versión nueva, avisa.
+
+**Antes de instalar**, abrí la app (en el lab: `https://bgt.lonqui.local`, desde la red del lab o WireGuard) y fijate que cargue **sin advertencia de certificado**. Si aparece la advertencia, aunque la aceptes el navegador no deja instalarla: primero hay que importar la CA del lab, [`docs/bgt-local-ca.crt`](docs/bgt-local-ca.crt).
+
+### Android (Chrome)
+1. Abrí la app en Chrome y tocá el menú **⋮**.
+2. Tocá **Instalar app** (o **Agregar a la pantalla principal** → **Instalar**).
+3. Confirmá. El ícono **BGT** queda en la pantalla principal o en el cajón de aplicaciones.
+
+Si al abrirla se ve la barra de direcciones, quedó como acceso directo y no como app: borrá el ícono, revisá el certificado y repetí los pasos.
+
+Para importar la CA: copiá `bgt-local-ca.crt` al teléfono y, en **Ajustes**, buscá "certificado de CA" (suele estar en Seguridad → Cifrado y credenciales → Instalar un certificado). El nombre del menú cambia según la marca. Importala solo si confiás en quien administra el lab: ver la advertencia en [docs/desarrollo-local.md](docs/desarrollo-local.md).
+
+### iPhone / iPad (Safari)
+Botón **Compartir** → **Agregar a inicio**.
+
+### Computadora (Chrome o Edge)
+Ícono de instalar a la derecha de la barra de direcciones, o en el menú del navegador.
+
 ## Scripts disponibles: 
 Estos comandos se ejecutan con `npm run <script>` para desarrollo, build, preview y testing:
 - `dev`: Levanta el servidor de desarrollo en Vite

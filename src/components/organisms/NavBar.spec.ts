@@ -25,8 +25,9 @@ const expectedTo = [
 ];
 const expectedText = ["Ludoteca", "Jugadores", "Partidas"];
 
-const mountNavbar = () => {
+const mountNavbar = (compact = false) => {
   return mount(NavBar, {
+    props: { compact },
     global: {
       plugins: [vuetify, pinia],
       stubs: {
@@ -44,16 +45,17 @@ const mountNavbar = () => {
             </div>
           `
         },
-        NavigationLink: NavigationLinkStub
+        NavigationLink: NavigationLinkStub,
+        UserMenu: { name: "UserMenu", template: `<div data-testid="user-menu" />` },
       }
     }
   })
 }
 
-const setupNavbarTest = (viewportWidth = 1200) => {
+const setupNavbarTest = (viewportWidth = 1200, compact = false) => {
   setActivePinia(pinia);
   mockViewportForVueUse(viewportWidth);
-  const wrapper = mountNavbar();
+  const wrapper = mountNavbar(compact);
   const vAppBar = wrapper.find('[data-testid="app-bar"]');
   const vNavigationDrawer = wrapper.find('[data-testid="navigation-drawer"]');
   return { wrapper, vAppBar, vNavigationDrawer };
@@ -86,11 +88,8 @@ describe("NavBar Desktop", ()=> {
     expectNavigationLinks(vAppBar, expectedTo, expectedText);
   });
 
-  it("renders ThemeToggler in desktop layout", ()=> {
-    expect(window.innerWidth).toBeGreaterThanOrEqual(1024);
-    const themeTogglerInWrapper = vAppBar.findComponent({ name: "ThemeToggler"});
-
-    expect(themeTogglerInWrapper.exists()).toBe(true);
+  it("muestra el menú de usuario en escritorio", ()=> {
+    expect(vAppBar.findAll('[data-testid="user-menu"]')).toHaveLength(1);
   });
 })
 
@@ -122,12 +121,23 @@ describe("NavBar Mobile", ()=> {
     expect(mobileToggler.exists()).toBe(true);
   });
 
-  it("renders ThemeToggler in mobile layout", ()=> {
-    // in mobile, the ThemeToggler is on div.nav-drawer-icons
-    const navDrawerIcons = wrapper.find('[data-testid="nav-drawer-icons"]')
-    const themeTogglerInDrawer = navDrawerIcons.findComponent({ name: "ThemeToggler" });
+  it("muestra el menú de usuario en tablet", ()=> {
+    expect(vAppBar.findAll('[data-testid="user-menu"]')).toHaveLength(1);
+  });
+})
 
-    expect(themeTogglerInDrawer.exists()).toBe(true);
+describe("NavBar compact (celular)", ()=> {
+  it("muestra solo el logo y el menú de usuario, en una barra baja", ()=> {
+    const { wrapper, vAppBar, vNavigationDrawer } = setupNavbarTest(390, true);
+
+    expect(wrapper.findComponent({ name: "Logo" }).exists()).toBe(true);
+    expect(vAppBar.findAll('[data-testid="user-menu"]')).toHaveLength(1);
+    expect(vAppBar.attributes("height")).toBe("48");
+    expect(wrapper.find('[data-testid="mobile-toggler"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="desktop-nav-links"]').exists()).toBe(false);
+    expect(vNavigationDrawer.exists()).toBe(false);
+    // Las secciones están en BottomNavigation: esta barra no es de navegación.
+    expect(vAppBar.attributes("role")).toBeUndefined();
   });
 })
 
