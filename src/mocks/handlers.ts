@@ -131,6 +131,60 @@ export const handlers = [
     })
   }),
 
+  // DELETE /collections/primary/games/:game_id: quita un juego de la ludoteca principal
+  http.delete("*/collections/primary/games/:game_id", async({ params, request }) => {
+    const url = new URL(request.url);
+
+    // fix so msw doesn't interfere with loading the views
+    if(url.pathname.endsWith(".vue") || url.pathname.endsWith("js")) {
+      return;
+    }
+    
+    const gameId = params.game_id as string;
+    const index = mockCollectionGames.findIndex(g => g.id === gameId);
+    
+    if (index === -1) {
+      return HttpResponse.json(
+        { error: "Not Found", message: "El juego no estaba en la ludoteca" },
+        { status: 404 }
+      );
+    }
+    
+    mockCollectionGames.splice(index, 1);
+    
+    return new HttpResponse(null, {
+      status: 204,
+      statusText: "No Content"
+    });
+  }),
+
+  // GET /boardgames/:id - detalle completo del juego
+  http.get("*/boardgames/:id", async({ params, request }) => {
+    const url = new URL(request.url);
+
+    // fix so msw doesn't interfere with loading the views
+    if(url.pathname.endsWith(".vue") || url.pathname.endsWith("js")) {
+      return;
+    }
+
+    const gameId = params.id as string;
+    const game = mockBoardgameCatalog.find(g => g.id === gameId);
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    if (!game) {
+      return HttpResponse.json(
+        { error: "Not Found", message: "Juego no encontrado" },
+        { status: 404 }
+      );
+    }
+
+    return HttpResponse.json(game, {
+      status: 200,
+      statusText: "OK"
+    });
+  }),
+
   // GET /boardgames?name=: búsqueda del catálogo (mínimo 2 letras, como la API real)
   http.get("*/boardgames", async({ request }) => {
     const url = new URL(request.url);

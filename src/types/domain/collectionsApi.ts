@@ -44,3 +44,12 @@ export interface CollectionsListResponse {
   updated_at?: string,
   games: CollectionsApiResponse[] | null,
 }
+
+// Detalle completo de un juego (GET /boardgames/{id}): suma campos de boardgame_details.
+export interface BoardgameDetailResponse extends CollectionsApiResponse {
+  min_age?: number,
+  best_with?: string,
+  recommended_with?: string,
+  min_playtime?: number,
+  max_playtime?: number,
+}

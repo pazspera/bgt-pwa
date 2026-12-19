@@ -37,3 +37,21 @@ export async function addBoardgameToPrimary(boardgameId: string) {
     throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message));
   }
 }
+
+// Quita un juego de la ludoteca principal. La API ya tiene el endpoint DELETE /collections/{id}/games/{game_id}.
+export async function removeBoardgameFromPrimary(boardgameId: string) {
+  try {
+    const response = await apiClient(`${API_BASE_URL}v1/collections/primary/games/${boardgameId}`, {
+      method: "DELETE",
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error(API_ERROR_MESSAGES.REMOVE_BOARDGAME_NOT_FOUND);
+      }
+      throw new Error(API_ERROR_MESSAGES.REMOVE_BOARDGAME_FAILED(response.status));
+    }
+  } catch (err) {
+    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message));
+  }
+}

@@ -10,6 +10,11 @@ export const routes: RouteRecordRaw[] = [
     component: BoardGamesView,
   },
   {
+    path: "/ludoteca/:id",
+    name: "BoardgameDetail",
+    component: () => import(/* webpackChunkName: "BoardgameDetail" */ "@/views/BoardGames/BoardgameDetailView.vue"),
+  },
+  {
     path: "/jugadores",
     name: "Players",
     component: () => import(/* webpackChunkName: "Players"*/ "@/views/Players/PlayersView.vue"),
