@@ -32,7 +32,7 @@ BGT PWA es una Progressive Web App para rastrear y gestionar juegos de mesa, par
 ```
 src/components/
 ├── atoms/          # Elementos básicos (Button, Typography, Logo)
-├── molecules/      # Combinaciones simples (PlayerCard, BoardgameCard, ThemeToggler)
+├── molecules/      # Combinaciones simples (PlayerCard, BoardgameCard, UserMenu)
 ├── organisms/      # Bloques complejos (NavBar, AddPlayerSheet, CardGrid)
 ```
 

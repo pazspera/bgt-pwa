@@ -43,7 +43,7 @@ watch(timeOffset, (newVal)=> {
 
 <template>
   <v-app>
-    <NavBar v-if="width > 768 && !route.meta.bare" />
+    <NavBar v-if="!route.meta.bare" :compact="width <= 768" />
     <v-main>
       <v-container class="container-padding">
         <router-view />

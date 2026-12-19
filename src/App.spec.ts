@@ -65,6 +65,18 @@ describe("App", () => {
     expect(vi.mocked(apiClient).mock.calls.some(isUsersMe)).toBe(false);
   });
 
+  it.each([[390, true], [768, true], [769, false], [1200, false]])("con %i px la barra de arriba es compacta: %s", async (width, compact) => {
+    vi.mocked(apiClient).mockImplementation(async () => new Response("{}", { status: 200 }));
+    const original = window.innerWidth;
+    window.innerWidth = width;
+    const wrapper = mountApp();
+    await flushPromises();
+    window.innerWidth = original;
+
+    expect(wrapper.getComponent({ name: "NavBar" }).props("compact")).toBe(compact);
+    expect(wrapper.findComponent({ name: "BottomNavigation" }).exists()).toBe(compact);
+  });
+
   it("con la API bien, abre sin avisos", async () => {
     vi.mocked(apiClient).mockResolvedValue(new Response(
       JSON.stringify({ serverTime: new Date().toISOString() }),
