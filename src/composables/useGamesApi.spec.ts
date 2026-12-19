@@ -111,6 +111,34 @@ describe("useGamesApi", ()=> {
     });
   })
 
+  describe("updateGame", () => {
+    const changes = { notes: "corregida" };
+
+    it("success: guarda y actualiza loading", async () => {
+      const spy = vi.spyOn(GamesApiService, "updateGame").mockResolvedValueOnce();
+      const { loading, errorUpdateGame, updateGame } = useGamesApi();
+
+      const promise = updateGame("g1", changes);
+      expectLoadingState(loading.value, errorUpdateGame.value);
+      await promise;
+
+      expectSharedEndState(spy, loading.value);
+      expect(spy).toHaveBeenCalledWith("g1", changes);
+      expect(errorUpdateGame.value).toBeNull();
+    });
+
+    it("error: guarda el mensaje y lo relanza", async () => {
+      const errorMessage = API_ERROR_MESSAGES.UPDATE_GAME_ERROR(400, "g1");
+      const spy = vi.spyOn(GamesApiService, "updateGame").mockRejectedValueOnce(new Error(errorMessage));
+      const { loading, errorUpdateGame, updateGame } = useGamesApi();
+
+      await expect(updateGame("g1", changes)).rejects.toThrow(errorMessage);
+
+      expectSharedEndState(spy, loading.value);
+      expect(errorUpdateGame.value).toBe(errorMessage);
+    });
+  });
+
   describe("deleteGame", ()=> {
     const gameId = "eXaMpLeOfId";
 

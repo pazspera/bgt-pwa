@@ -12,7 +12,7 @@ import * as BoardgameApiService from "@/api/boardgameApiService";
 import * as CollectionApiService from "@/api/collectionApiService";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import LoadingRow from "@/components/molecules/LoadingRow.vue";
-import AddGameDialog from "@/components/organisms/AddGameDialog.vue";
+import GameDialog from "@/components/organisms/GameDialog.vue";
 import { takeFlashMessage } from "@/composables/useFlashMessage";
 // Las rutas reales: un nombre de ruta que no existe tiene que hacer fallar el test.
 import { routes } from "@/router";
@@ -39,7 +39,7 @@ const mountDetailView = async (id = "catan-id") => {
       stubs: {
         RouterView: false,
         AppSnackbar: true,
-        AddGameDialog: true,
+        GameDialog: true,
         // En jsdom el contenido del diálogo se teletransporta: se dibuja en el lugar.
         "v-dialog": { props: ["modelValue"], template: `<div v-if="modelValue"><slot /></div>` },
         VDialog: { props: ["modelValue"], template: `<div v-if="modelValue"><slot /></div>` },
@@ -230,7 +230,7 @@ describe("BoardgameDetailView", () => {
     await flushPromises();
     await wrapper.get('[data-testid="btn-add-game"]').trigger("click");
 
-    expect(wrapper.findComponent(AddGameDialog).props()).toMatchObject({
+    expect(wrapper.findComponent(GameDialog).props()).toMatchObject({
       modelValue: true, boardgame: catanDetail, collectionId: "ludoteca-id",
     });
   });

@@ -1,5 +1,5 @@
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
-import type { GameApiResponse, GamesListResponse, PlayerInGame, CreateGameRequest } from "@/types/domain/gamesApi";
+import type { GameApiResponse, GamesListResponse, PlayerInGame, CreateGameRequest, UpdateGameRequest } from "@/types/domain/gamesApi";
 import { apiClient } from "@/utils/apiClient";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -41,6 +41,22 @@ export async function getGames(limit: number = 12, offset: number = 0) {
     return data;
   } catch (err) {
     throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message));
+  }
+}
+
+export async function updateGame(gameId: string, changes: UpdateGameRequest): Promise<void> {
+  try {
+    const response = await apiClient(`${API_BASE_URL}v1/games/${gameId}`, {
+      method: "PUT",
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+    });
+
+    if(!response.ok) {
+      throw new Error(API_ERROR_MESSAGES.UPDATE_GAME_ERROR(response.status, gameId));
+    }
+  } catch (error) {
+    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(error?.message));
   }
 }
 

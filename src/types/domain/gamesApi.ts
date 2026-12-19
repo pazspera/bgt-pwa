@@ -36,7 +36,15 @@ export interface CreateGameRequest {
   start_date: string,
   end_date: string,
   notes: string,
-  players: PlayerInGame[],
+  players: Pick<PlayerInGame, "player_id" | "is_winner">[],
+}
+
+// PUT /games/{id}. Lo que no viaja no cambia; players es la lista completa (quien no está, sale de la partida).
+export interface UpdateGameRequest {
+  start_date?: string,
+  end_date?: string,
+  notes?: string,
+  players?: Pick<PlayerInGame, "player_id" | "is_winner">[],
 }
 
 export interface CreatedGameResponse {

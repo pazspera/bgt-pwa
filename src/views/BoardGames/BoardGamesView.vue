@@ -3,7 +3,7 @@ import { onBeforeMount, onBeforeUnmount, ref, computed, watch, type Ref } from "
 import { useCollectionsApi } from '@/composables/useCollectionsApi';
 import CardGrid from '@/components/organisms/CardGrid.vue';
 import LoadingRow from '@/components/molecules/LoadingRow.vue';
-import AddGameDialog from '@/components/organisms/AddGameDialog.vue';
+import GameDialog from '@/components/organisms/GameDialog.vue';
 import AddBoardgameSheet from '@/components/organisms/AddBoardgameSheet.vue';
 import EmptyCollection from '@/components/organisms/EmptyCollection.vue';
 import { CollectionsApiResponse, BoardgameSearchResult } from '../../types/domain/collectionsApi';
@@ -158,7 +158,7 @@ onBeforeMount(async () => {
       @close="hide()"
     />
 
-    <AddGameDialog
+    <GameDialog
       v-if="selectedBoardgame"
       v-model="isAddGameDialogOpen"
       :boardgame="selectedBoardgame"

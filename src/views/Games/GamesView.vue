@@ -10,6 +10,9 @@ import { GENERAL_UI_TEXT } from "@/constants/generalText";
 import { DOCUMENT_TITLES } from "@/constants/documentTitles";
 import { CONFIRM_DELETE_GAME, GAME_STATUS } from "@/constants/ui_feedback/games";
 import DisplayTitle from "@/components/atoms/typography/DisplayTitle.vue";
+import SubsectionTitle from "@/components/atoms/typography/SubsectionTitle.vue";
+import BodyText from "@/components/atoms/typography/BodyText.vue";
+import GameDialog from "@/components/organisms/GameDialog.vue";
 import CardGrid from "@/components/organisms/CardGrid.vue";
 import LoadingRow from "@/components/molecules/LoadingRow.vue";
 import AppButton from "@/components/atoms/buttons/AppButton.vue";
@@ -29,6 +32,10 @@ const { loading, gamesList, errorGetGames, currentPage, totalPages, itemsPerPage
 const { isSnackbarVisible, message, color, timeout, hide, error, success } = useAppSnackbar();
 
 const isDeleteDialogVisible: Ref<boolean> = ref(false);
+// La key monta un diálogo nuevo en cada edición, con los datos actuales de la partida.
+const gameToEdit: Ref<GameApiResponse | null> = ref(null);
+const isEditDialogVisible: Ref<boolean> = ref(false);
+const editDialogKey: Ref<number> = ref(0);
 const selectedGame: Ref<GameApiResponse | null> = ref(null);
 
 onBeforeMount(async () => {
@@ -59,6 +66,18 @@ const onPageChange = async (page: number) => {
   }
   await getGames(page);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const handleEditGame = (game: GameApiResponse) => {
+  gameToEdit.value = game;
+  editDialogKey.value++;
+  isEditDialogVisible.value = true;
+}
+
+const handleEditSuccess = async (message: string) => {
+  success(message);
+  // si falla, la vista ya muestra errorGetGames
+  await getGames(currentPage.value).catch(() => {});
 }
 
 const handleDeleteGame = (game: GameApiResponse) => {
@@ -132,6 +151,7 @@ watch(() => route.query.page, (newPage) => {
       :data="gamesList.data"
       type="game"
       @delete-game="handleDeleteGame"
+      @edit-game="handleEditGame"
     ></CardGrid>
 
     <!-- no games to show -->
@@ -161,6 +181,16 @@ watch(() => route.query.page, (newPage) => {
       :color="color"
       :timeout="timeout"
       @close="hide()"
+    />
+
+    <GameDialog
+      v-if="gameToEdit"
+      :key="editDialogKey"
+      v-model="isEditDialogVisible"
+      :boardgame="{ id: gameToEdit.boardgame_id, name: gameToEdit.boardgame_name }"
+      :game="gameToEdit"
+      @success="handleEditSuccess"
+      @error="error"
     />
 
     <!-- confirm delete dialog -->

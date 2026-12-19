@@ -10,7 +10,7 @@ import DetailText from "@/components/atoms/typography/DetailText.vue";
 import AppButton from "@/components/atoms/buttons/AppButton.vue";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import LoadingRow from "@/components/molecules/LoadingRow.vue";
-import AddGameDialog from "@/components/organisms/AddGameDialog.vue";
+import GameDialog from "@/components/organisms/GameDialog.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faXmark, faPlus, faUserGroup, faClock, faGaugeHigh, faChild, faStar } from "@fortawesome/free-solid-svg-icons";
 import { useDocumentTitle } from "@/composables/useDocumentTitle";
@@ -235,7 +235,7 @@ const stats = computed(() => {
       @close="hide()"
     />
 
-    <AddGameDialog
+    <GameDialog
       v-if="boardgame && isInCollection"
       :key="boardgame.id"
       v-model="isAddGameDialogOpen"

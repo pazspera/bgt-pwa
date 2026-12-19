@@ -2,7 +2,7 @@ import { describe, it, vi, afterEach, beforeEach, expect } from "vitest";
 import { mockNewGameRequest, mockCreatedGameResponse } from "@/mocks/data/gameApi";
 import { createGame } from "./gameApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
-import { deleteGame } from "./gameApiService";
+import { deleteGame, updateGame } from "./gameApiService";
 import { setActivePinia, createPinia } from "pinia";
 import { useAuthStore } from "@/stores/AuthStore";
 
@@ -128,3 +128,29 @@ describe("gameApiService: deleteGame()", ()=> {
     await expect(deleteGame(gameId)).rejects.toThrow(API_ERROR_MESSAGES.NETWORK_ERROR)
   });
 })
+
+describe("gameApiService: updateGame()", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const changes = { notes: "", players: [{ player_id: "p1", is_winner: true }] };
+
+  it("success: manda los cambios con PUT", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: true, status: 200 } as unknown as Response);
+
+    await updateGame("g1", changes);
+
+    expect(global.fetch).toHaveBeenCalledExactlyOnceWith(`${API_BASE_URL}v1/games/g1`, expect.objectContaining({
+      method: "PUT",
+      headers: expect.objectContaining({ "Content-Type": "application/json" }),
+      body: JSON.stringify(changes),
+    }));
+  });
+
+  it.each([400, 404, 500])("error: %s", async (status) => {
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({ ok: false, status } as unknown as Response);
+
+    await expect(updateGame("g1", changes)).rejects.toThrow(API_ERROR_MESSAGES.UPDATE_GAME_ERROR(status, "g1"));
+  });
+});

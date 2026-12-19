@@ -1,8 +1,9 @@
 import { watch } from "vue";
 import { useTheme } from "vuetify";
 
-// Las barras de Android (la de la hora y la de los botones) toman el color de <meta name="theme-color">: se usa el mismo
-// que las barras de la app (surface), también al cambiar entre claro y oscuro.
+// La barra de arriba de Android (la de la hora) toma el color de <meta name="theme-color">: se usa el mismo que las barras
+// de la app (surface), también al cambiar entre claro y oscuro. En la PWA instalada, la de abajo (la de los botones) usa
+// el theme_color del manifiesto, que queda fijo al instalarla.
 export function useThemeColor() {
   const theme = useTheme();
 

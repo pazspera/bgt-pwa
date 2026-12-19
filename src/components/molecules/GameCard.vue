@@ -42,7 +42,7 @@ const countPlayers = () => {
 
 const getWinner = () => {
   const winner = props.game.players.find((player) => player.is_winner);
-  return winner.player_name ?? GAME_CARD_TEXT.NO_WINNER;
+  return winner?.player_name ?? GAME_CARD_TEXT.NO_WINNER;
 }
 
 </script>
