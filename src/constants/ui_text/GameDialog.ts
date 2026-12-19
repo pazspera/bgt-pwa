@@ -1,5 +1,6 @@
-export const AddGameDialogText = {
+export const GameDialogText = {
   title: "Nueva partida",
+  titleEdit: "Editar partida",
   labels: {
     selectDate: "Fecha",
     selectPlayers: "¿Quiénes jugaron?",

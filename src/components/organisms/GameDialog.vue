@@ -1,28 +1,31 @@
 <script setup lang="ts">
-import { AddGameDialogText } from '@/constants/ui_text/AddGameDialog';
+import { GameDialogText } from '@/constants/ui_text/GameDialog';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faFloppyDisk } from "@fortawesome/free-solid-svg-icons";
-import { CollectionsApiResponse } from '../../types/domain/collectionsApi';
 import { usePlayersApi } from '@/composables/usePlayersApi';
-import { useGamesApi } from '@/composables/useGamesApi';
-import { onBeforeMount, ref, type Ref, watch } from 'vue';
+import { useGamesApi } from '@/composables/useGamesApi'; 
+import { computed, onBeforeMount, ref, type Ref, watch } from 'vue';
+import { getBoardgame } from '@/api/boardgameApiService';
+import { GAME_STATUS } from '@/constants/ui_feedback/games';
 import LoadingRow from '@/components/molecules/LoadingRow.vue';
 import { PlayerApiResponse } from '../../types/domain/playerApi';
 import { object, string, date, array, boolean } from "yup";
 import { toTypedSchema } from "@vee-validate/yup";
 import { useField, useForm, useFieldArray } from "vee-validate";
-import type { PlayerInGame, CreateGameRequest } from '../../types/domain/gamesApi';
+import type { GameApiResponse, PlayerInGame, UpdateGameRequest } from '../../types/domain/gamesApi';
 import BlockHeading from '@/components/atoms/typography/BlockHeading.vue';
 import DetailText from '@/components/atoms/typography/DetailText.vue';
 import AppButton from '@/components/atoms/buttons/AppButton.vue';
 
 const props =  defineProps<{
   modelValue: boolean,
-  boardgame: CollectionsApiResponse | null,
-  // Ludoteca a la que pertenece la partida.
-  collectionId: string | null,
+  boardgame: { id: string, name: string, min_players?: number, max_players?: number } | null,
+  // Ludoteca a la que pertenece la partida (solo para una nueva).
+  collectionId?: string | null,
+  // La partida a editar; sin ella, se carga una nueva. No cambia con el diálogo montado: para editar otra, otra key.
+  game?: GameApiResponse | null,
 }>();
-defineOptions({ name: "EditGameDialog" });
+defineOptions({ name: "GameDialog" });
 
 const emit = defineEmits<{
   "update:modelValue": [ dialogVisibility: boolean ],
@@ -30,34 +33,40 @@ const emit = defineEmits<{
   "error": [ message: string ]
 }>();
 
-const { players, totalPlayers, loading, error, fetchPlayers } = usePlayersApi();
-const { loading: saveGameLoading, newGame, errorSaveGame, saveGame } = useGamesApi();
+const { players, loading: loadingPlayers, error: errorPlayers, fetchPlayers } = usePlayersApi();
+const { errorSaveGame, saveGame, updateGame } = useGamesApi();
+
+// Mínimo y máximo de jugadores: la partida no los trae, se piden al editar.
+const fetchedLimits: Ref<{ min_players?: number, max_players?: number } | null> = ref(null);
+const limits = computed(() => fetchedLimits.value ?? props.boardgame);
+const loadingLimits: Ref<boolean> = ref(false);
+const errorLimits: Ref<boolean> = ref(false);
+const loading = computed(() => loadingPlayers.value || loadingLimits.value);
+const error = computed(() => !loading.value && (errorPlayers.value !== null || errorLimits.value));
 
 const selectedPlayers: Ref<PlayerApiResponse[]> = ref([]);
 const gameWinner: Ref<PlayerApiResponse | null> = ref(null);
 const errorCount: Ref<number> = ref(0);
 const savingGame: Ref<boolean> = ref(false);
 
-const validationSchema = () => {
-  const minPlayer = props.boardgame?.min_players ?? 1;
-  const maxPlayer = props.boardgame?.max_players ?? 9;
-
-  const maxDate = new Date();
-  maxDate.setHours(0, 0, 0, 0);
+// computed, no una función: vee-validate ignora las funciones y no valida nada.
+const validationSchema = computed(() => {
+  const minPlayer = limits.value?.min_players ?? 1;
+  const maxPlayer = limits.value?.max_players || 9; // 0 en el catálogo: no se sabe
 
   return toTypedSchema(
     object({
       date: date()
-        .required(AddGameDialogText.validationErrors.dateRequired)
-        .max(maxDate, AddGameDialogText.validationErrors.dateMax),
+        .required(GameDialogText.validationErrors.dateRequired)
+        .test("no-futura", GameDialogText.validationErrors.dateMax, (day) => !day || day <= new Date()),
       players: array()
         .of(object({
           player_id: string().required(),
           is_winner: boolean().required(),
           is_registered: boolean().default(false),
         }))
-        .min(minPlayer, AddGameDialogText.validationErrors.playersMin(minPlayer))
-        .max(maxPlayer, AddGameDialogText.validationErrors.playersMax(maxPlayer))
+        .min(minPlayer, GameDialogText.validationErrors.playersMin(minPlayer))
+        .max(maxPlayer, GameDialogText.validationErrors.playersMax(maxPlayer))
       ,
       winner: object({
         player_id: string().required(),
@@ -65,26 +74,26 @@ const validationSchema = () => {
         is_registered: boolean().default(false)
       })
         .nullable()
-        .required(AddGameDialogText.validationErrors.winnerRequired)
+        .required(GameDialogText.validationErrors.winnerRequired)
       ,
       notes: string()
         .ensure()
-        .max(500, AddGameDialogText.validationErrors.notesMax)
+        .max(500, GameDialogText.validationErrors.notesMax)
     })
   )
-}
+})
 
 const { handleSubmit, resetForm, errors: formErrors, submitCount, setFieldValue } = useForm({
   validationSchema,
   initialValues: {
     date: (() => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      return today;
+      const day = props.game?.start_date ? new Date(props.game.start_date) : new Date();
+      day.setHours(0, 0, 0, 0);
+      return day;
     })(),
     players: [],
     winner: null,
-    notes: ""
+    notes: props.game?.notes ?? ""
   },
   validateOnMount: false,
 })
@@ -145,9 +154,45 @@ watch(gameWinner, (newWinner)=> {
   } : null;
 })
 
-onBeforeMount(async ()=> {
-  await fetchPlayers();
-})
+const fetchLimits = async () => {
+  if (!props.game) return;
+
+  loadingLimits.value = true;
+  errorLimits.value = false;
+  try {
+    fetchedLimits.value = await getBoardgame(props.game.boardgame_id);
+  } catch {
+    errorLimits.value = true;
+  } finally {
+    loadingLimits.value = false;
+  }
+}
+
+// Quienes jugaron y ya no están en la lista de jugadores: pueden quedarse en la partida.
+const removedPlayers: Ref<PlayerApiResponse[]> = ref([]);
+const selectablePlayers = computed(() => [...players.value, ...removedPlayers.value]);
+
+const load = async () => {
+  await Promise.all([fetchPlayers(), fetchLimits()]);
+  if (!props.game || error.value) return;
+
+  const inGame = props.game.players ?? [];
+  removedPlayers.value = inGame
+    .filter(({ player_id }) => !players.value.some(({ id }) => id === player_id))
+    .map((player) => ({
+      id: player.player_id,
+      name: player.player_name,
+      is_registered: player.is_registered ?? false,
+      created_at: "",
+      updated_at: "",
+    }));
+
+  const findPlayer = (id?: string) => selectablePlayers.value.find((player) => player.id === id);
+  gameWinner.value = findPlayer(inGame.find(({ is_winner }) => is_winner)?.player_id) ?? null;
+  selectedPlayers.value = inGame.map(({ player_id }) => findPlayer(player_id));
+}
+
+onBeforeMount(load)
 
 const closeDialog = () => {
   // reset vee-validate
@@ -163,18 +208,18 @@ const closeDialog = () => {
 
 /* 
   To avoid an infinite loop of retry messages, we tell the user
-  to retry fetchPlayers one time. If it fails again, the error
+  to retry loading one time. If it fails again, the error
   message instructs the user to reload the page.
 */
 watch(error, (newValue) => {
-  if(newValue !== null) {
+  if(newValue) {
     errorCount.value++;
   }
 })
 
 const handleReloadOnError = async () => {
   if(errorCount.value === 1) {
-    await fetchPlayers();
+    await load();
 
     // resets errorCount if it loads correctly
     if(!error.value) {
@@ -186,9 +231,23 @@ const handleReloadOnError = async () => {
 }
 /* *** */
 
+const isSameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+
+// Al editar, la fecha viaja solo si se cambió de día, y conserva la hora y la duración que tenía.
+const getChangedDates = (game: GameApiResponse, day: Date): Pick<UpdateGameRequest, "start_date" | "end_date"> => {
+  const start = new Date(game.start_date);
+  if (isSameDay(start, day)) return {};
+
+  const newStart = new Date(day);
+  newStart.setHours(start.getHours(), start.getMinutes(), start.getSeconds());
+  if (!game.end_date) return { start_date: newStart.toISOString() };
+
+  const duration = new Date(game.end_date).getTime() - start.getTime();
+  return { start_date: newStart.toISOString(), end_date: new Date(newStart.getTime() + duration).toISOString() };
+}
+
 const onSubmit = handleSubmit(async (values) => {
   savingGame.value = true;
-  console.log("form válido", values);
 
   try {
     // maps existing players and check which player is the winner
@@ -198,33 +257,28 @@ const onSubmit = handleSubmit(async (values) => {
       is_winner: player.player_id === gameWinner.value?.id,
     }))
 
-    const formatLocalISODate = (date: Date) => {
-  const offset = -date.getTimezoneOffset();
-  const sign = offset >= 0 ? '+' : '-';
-  const absOffset = Math.abs(offset);
-  const hours = String(Math.floor(absOffset / 60)).padStart(2, '0');
-  const minutes = String(absOffset % 60).padStart(2, '0');
-  const isoDate = date.toISOString().slice(0, 19);
-  return `${isoDate}${sign}${hours}:${minutes}`;
-};
+    if (props.game) {
+      await updateGame(props.game.id, {
+        ...getChangedDates(props.game, values.date),
+        notes: values.notes,
+        players: mappedPlayers,
+      });
+    } else {
+      await saveGame({
+        boardgame_id: props.boardgame.id,
+        collection_id: props.collectionId,
+        player_group_id: null,
+        start_date: values.date.toISOString(),
+        end_date: new Date(values.date.getTime() + 3600000).toISOString(),
+        notes: values.notes,
+        players: mappedPlayers,
+      });
+    }
 
-const payload: CreateGameRequest = {
-  boardgame_id: props.boardgame.id,
-  collection_id: props.collectionId,
-  player_group_id: null,
-  start_date: formatLocalISODate(values.date),
-  end_date: formatLocalISODate(new Date(values.date.getTime() + 3600000)),
-  notes: values.notes,
-  players: mappedPlayers,
-};
-    console.log(payload)
-    
-    await saveGame(payload);
-
-    emit("success", "¡La partida fue guardada exitosamente!");
+    emit("success", props.game ? GAME_STATUS.UPDATED : GAME_STATUS.CREATED);
     closeDialog();
-  } catch (error) {
-    emit("error", errorSaveGame.value || "Hubo un error al guardar la partida");
+  } catch {
+    emit("error", props.game ? GAME_STATUS.ERROR.UPDATE : errorSaveGame.value || GAME_STATUS.ERROR.CREATE);
   } finally {
     savingGame.value = false;
   }
@@ -237,7 +291,7 @@ const payload: CreateGameRequest = {
       @update:model-value="emit('update:modelValue', $event)"
       max-width="1100px"
       scrollable
-      data-testid="add-game-dialog"
+      data-testid="game-dialog"
     >
 
       <v-card class="dialog">
@@ -250,11 +304,11 @@ const payload: CreateGameRequest = {
               <v-col cols="12">
                 <v-alert
                   color="error"
-                  :title="errorCount === 1 ? AddGameDialogText.errors.failedLoadTitleFirst : AddGameDialogText.errors.failedLoadTitleSecond"
+                  :title="errorCount === 1 ? GameDialogText.errors.failedLoadTitleFirst : GameDialogText.errors.failedLoadTitleSecond"
                   class="error-container"
                 >
                   <div>
-                      <span class="mt-4">{{ errorCount === 1 ? AddGameDialogText.errors.loadFirstTry : AddGameDialogText.errors.loadSecondTry }}</span>
+                      <span class="mt-4">{{ errorCount === 1 ? GameDialogText.errors.loadFirstTry : GameDialogText.errors.loadSecondTry }}</span>
                   </div>
                   <template #append>
                     <v-btn
@@ -263,7 +317,7 @@ const payload: CreateGameRequest = {
                       size="small"
                       @click="handleReloadOnError"
                     >
-                      {{ errorCount === 1 ? AddGameDialogText.buttons.retryFirstTry : AddGameDialogText.buttons.retrySecondTry }}
+                      {{ errorCount === 1 ? GameDialogText.buttons.retryFirstTry : GameDialogText.buttons.retrySecondTry }}
                     </v-btn>
                   </template>
                 </v-alert>
@@ -276,7 +330,7 @@ const payload: CreateGameRequest = {
           <v-card-item class="mb-4" >
             <v-card-title class="dialog-title">
               <BlockHeading>
-                {{ AddGameDialogText.title }}
+                {{ game ? GameDialogText.titleEdit : GameDialogText.title }}
               </BlockHeading>
             </v-card-title>
             <v-card-subtitle>
@@ -294,9 +348,10 @@ const payload: CreateGameRequest = {
                   md="4"
                 >
                   <v-date-input
-                    :label="AddGameDialogText.labels.selectDate"
+                    :label="GameDialogText.labels.selectDate"
                     v-model="dateValue"
                     :error-messages="dateError"
+                    input-format="dd/mm/yyyy"
                     prepend-icon=""
                     prepend-inner-icon="$calendar"
                     variant="outlined"
@@ -309,11 +364,11 @@ const payload: CreateGameRequest = {
                 >
                   <v-select
                     chips
-                    :label="AddGameDialogText.labels.selectPlayers"
-                    :hint="selectedPlayers.length === 0 ? AddGameDialogText.hints.selectPlayers : ''"
+                    :label="GameDialogText.labels.selectPlayers"
+                    :hint="selectedPlayers.length === 0 ? GameDialogText.hints.selectPlayers : ''"
                     v-model="selectedPlayers"
                     :error-messages="selectedPlayers.length > 0 || submitCount > 0 ? formErrors.players : ''"
-                    :items="players"
+                    :items="selectablePlayers"
                     item-title="name"
                     item-value="id"
                     variant="outlined"
@@ -336,7 +391,7 @@ const payload: CreateGameRequest = {
                     v-model="gameWinner"
                     :error-messages="selectedPlayers.length > 0 && (winnerMeta.touched || submitCount > 0) ? winnerError : ''"
                     :disabled="selectedPlayers.length === 0"
-                    :label="AddGameDialogText.labels.selectWinner"
+                    :label="GameDialogText.labels.selectWinner"
                     :items="selectedPlayers"
                     item-title="name"
                     item-value="id"
@@ -350,7 +405,7 @@ const payload: CreateGameRequest = {
                     variant="outlined"
                     v-model="notesValue"
                     :error-messages="notesError"
-                    :label="AddGameDialogText.labels.notes"
+                    :label="GameDialogText.labels.notes"
                     no-resize
                     max-rows="3"
                   ></v-textarea>
@@ -369,7 +424,7 @@ const payload: CreateGameRequest = {
               density="default"
               :loading="savingGame"
               :icon="faFloppyDisk"
-              :label="AddGameDialogText.buttons.save"
+              :label="GameDialogText.buttons.save"
             />
             <AppButton
               class="dialog-button"
@@ -377,7 +432,7 @@ const payload: CreateGameRequest = {
               variant="text"
               density="default"
               @click="closeDialog"
-              :label="AddGameDialogText.buttons.cancel"
+              :label="GameDialogText.buttons.cancel"
             />
           </v-card-actions>
         </div>

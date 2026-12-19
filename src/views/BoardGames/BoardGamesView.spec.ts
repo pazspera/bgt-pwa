@@ -30,7 +30,7 @@ import { mockCollectionsListResponse, mockCollectionsNoCollectionResponse } from
 import BoardGamesView from "./BoardGamesView.vue";
 import AddBoardgameSheet from "@/components/organisms/AddBoardgameSheet.vue";
 import CardGrid from "@/components/organisms/CardGrid.vue";
-import AddGameDialog from "@/components/organisms/AddGameDialog.vue";
+import GameDialog from "@/components/organisms/GameDialog.vue";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import { saveCollection } from "@/utils/savedCollection";
 import { setFlashMessage } from "@/composables/useFlashMessage";
@@ -221,7 +221,7 @@ describe("BoardGamesView", () => {
     wrapper.findComponent(CardGrid).vm.$emit("add-game", catan);
     await nextTick();
 
-    expect(wrapper.findComponent(AddGameDialog).props("collectionId")).toBe("ludoteca-id");
+    expect(wrapper.findComponent(GameDialog).props("collectionId")).toBe("ludoteca-id");
   });
 
   it("la tarjeta lleva al detalle del juego", async () => {

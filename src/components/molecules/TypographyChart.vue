@@ -51,7 +51,7 @@ import CardInfo from '@/components/atoms/typography/CardInfo.vue';
           <td>H4</td>
           <td><BlockHeading>Block Heading</BlockHeading></td>
           <td>Block heading</td>
-          <td>AddGameDialog</td>
+          <td>GameDialog</td>
         </tr>
         <tr>
           <td>H5</td>
@@ -87,7 +87,7 @@ import CardInfo from '@/components/atoms/typography/CardInfo.vue';
           <td>Span</td>
           <td><DetailText>Detail Text</DetailText></td>
           <td>Detail text</td>
-          <td>AppSnackbar, AddGameDialog</td>
+          <td>AppSnackbar, GameDialog</td>
         </tr>
         <tr>
           <td>P</td>

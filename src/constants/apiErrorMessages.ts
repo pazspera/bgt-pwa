@@ -30,6 +30,7 @@ export const API_ERROR_MESSAGES = {
   GET_BOARDGAME_FAILED: (status: number, id: string) => `Error ${status}: No se pudo obtener el detalle del juego ${id}`,
 
   CREATE_GAME_ERROR: (status: number) => `Error ${status}: No se pudo crear la partida`,
+  UPDATE_GAME_ERROR: (status: number, id: string) => `Error ${status}: No se pudo editar la partida con id ${id}`,
   DELETE_GAME_NOT_FOUND: (id: string) => `No se pudo encontrar la partida con id ${id}`,
   DELETE_GAME_ERROR: (status: number, id: string) => `Error ${status}: No se pudo eliminar la partida con id ${id}`,
 
