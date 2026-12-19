@@ -19,3 +19,21 @@ export async function getCollections() {
     throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message));
   }
 }
+
+// Agrega un juego a la ludoteca principal. La API la crea si el usuario no tiene (y si el juego
+// ya estaba, responde 200 sin duplicarlo), así que un doble toque no duplica nada.
+export async function addBoardgameToPrimary(boardgameId: string) {
+  try {
+    const response = await apiClient(`${API_BASE_URL}v1/collections/primary/games`, {
+      method: "POST",
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ boardgame_id: boardgameId }),
+    });
+
+    if (!response.ok) {
+      throw new Error(API_ERROR_MESSAGES.ADD_BOARDGAME_TO_COLLECTION_FAILED(response.status));
+    }
+  } catch (err) {
+    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message));
+  }
+}

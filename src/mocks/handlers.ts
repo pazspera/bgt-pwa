@@ -1,5 +1,14 @@
 import { http, HttpResponse } from "msw";
 import { mockPlayers } from "./data/players";
+import { mockBoardgameCatalog, mockPrimaryCollection, mockCollectionGames } from "./data/boardgames";
+import type { CollectionsApiResponse } from "@/types/domain/collectionsApi";
+
+// La búsqueda del catálogo no trae description ni image_url (pesan y la lista no los muestra).
+const toSearchResult = (game: CollectionsApiResponse) => {
+  const { description, image_url, ...rest } = game;
+  return rest;
+};
+
 export const handlers = [
   // GET/players
   http.get("*/players", async({ request }) => {
@@ -80,5 +89,78 @@ export const handlers = [
       status: 204, 
       statusText: "No Content"
     })
-  }) 
+  }),
+
+  // GET /collections/primary/games: la ludoteca principal (empieza vacía en el modo mock)
+  http.get("*/collections/primary/games", async({ request }) => {
+    const url = new URL(request.url);
+
+    // fix so msw doesn't interfere with loading the views
+    if(url.pathname.endsWith(".vue") || url.pathname.endsWith("js")) {
+      return;
+    }    
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    return HttpResponse.json({
+      ...mockPrimaryCollection,
+      games: mockCollectionGames,
+    })
+  }),
+
+  // POST /collections/primary/games: agrega un juego a la ludoteca principal.
+  // Idempotente como la API real: si el juego ya estaba, 200 sin duplicar; 404 si no existe.
+  http.post("*/collections/primary/games", async({ request }) => {
+    const body = await request.json() as { boardgame_id?: string };
+
+    const game = mockBoardgameCatalog.find((g) => g.id === body?.boardgame_id);
+    if (!game) {
+      return HttpResponse.json(
+        { error: "Not Found", message: "Juego no encontrado" },
+        { status: 404 }
+      );
+    }
+
+    if (!mockCollectionGames.some((g) => g.id === game.id)) {
+      mockCollectionGames.push({ ...game });
+    }
+
+    return HttpResponse.json({
+      success: true,
+      message: "Game added to collection successfully",
+    })
+  }),
+
+  // GET /boardgames?name=: búsqueda del catálogo (mínimo 2 letras, como la API real)
+  http.get("*/boardgames", async({ request }) => {
+    const url = new URL(request.url);
+
+    // fix so msw doesn't interfere with loading the views
+    if(url.pathname.endsWith(".vue") || url.pathname.endsWith("js")) {
+      return;
+    }    
+
+    const name = (url.searchParams.get("name") ?? "").trim();
+    if ([...name].length < 2) {
+      return HttpResponse.json(
+        { error: "Bad Request", message: "name: al menos 2 letras" },
+        { status: 400 }
+      );
+    }
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    const term = name.toLowerCase();
+    const matches = mockBoardgameCatalog
+      .filter((game) => game.name.toLowerCase().includes(term))
+      .slice(0, 20)
+      .map(toSearchResult);
+
+    return HttpResponse.json({
+      total: matches.length,
+      limit: 20,
+      offset: 0,
+      data: matches,
+    })
+  }),
 ]

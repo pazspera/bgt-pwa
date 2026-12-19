@@ -1,6 +1,6 @@
 import { it, vi, beforeEach, describe, expect, afterEach } from "vitest";
 import { mockCollectionsListResponse } from "@/mocks/data/collectionsApi";
-import { getCollections } from "./collectionApiService";
+import { addBoardgameToPrimary, getCollections } from "./collectionApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import { setActivePinia, createPinia } from "pinia";
 import { useAuthStore } from "@/stores/AuthStore";
@@ -47,5 +47,42 @@ describe("collectionApiService: getCollections()", ()=> {
     vi.spyOn(global, "fetch").mockRejectedValue(new TypeError(API_ERROR_MESSAGES.NETWORK_ERROR));
 
     await expect(getCollections()).rejects.toThrow(API_ERROR_MESSAGES.NETWORK_ERROR);
+  });
+})
+
+describe("collectionApiService: addBoardgameToPrimary()", ()=> {
+  afterEach(()=> {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+  })
+
+  it("success: hace POST con el boardgame_id a la ludoteca principal", async()=> {
+    vi.spyOn(global, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ success: true }),
+    } as unknown as Response);
+
+    await addBoardgameToPrimary("game-1");
+
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch).toHaveBeenCalledWith(`${API_BASE_URL}v1/collections/primary/games`, expect.objectContaining({
+      method: "POST",
+      body: JSON.stringify({ boardgame_id: "game-1" }),
+    }));
+  });
+
+  it("error: 404 cuando el juego no existe", async()=> {
+    vi.spyOn(global, "fetch").mockResolvedValue({
+      ok: false,
+      status: 404,
+    } as unknown as Response);
+
+    await expect(addBoardgameToPrimary("nope")).rejects.toThrow(API_ERROR_MESSAGES.ADD_BOARDGAME_TO_COLLECTION_FAILED(404));
+  });
+
+  it("error: network error", async()=> {
+    vi.spyOn(global, "fetch").mockRejectedValue(new TypeError(API_ERROR_MESSAGES.NETWORK_ERROR));
+
+    await expect(addBoardgameToPrimary("game-1")).rejects.toThrow(API_ERROR_MESSAGES.UNKNOWN_ERROR(API_ERROR_MESSAGES.NETWORK_ERROR));
   });
 })

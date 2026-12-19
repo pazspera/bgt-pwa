@@ -9,6 +9,7 @@ import DetailText from '../atoms/typography/DetailText.vue';
 import { BOARDGAME_CARD_TEXT } from '@/constants/ui_text/BoardGameCard';
 import { getBoardgameComplexity } from '@/utils/boardgame';
 import CardInfo from '../atoms/typography/CardInfo.vue';
+import BoardgameThumbnail from '@/components/atoms/BoardgameThumbnail.vue';
 
 const props = defineProps<{
   boardgame: CollectionsApiResponse
@@ -29,6 +30,14 @@ const emit = defineEmits<{
     variant="elevated"
     hover
   >
+
+    <BoardgameThumbnail
+      class="mb-3"
+      :url="boardgame.image_url || boardgame.thumbnail_url"
+      :name="boardgame.name"
+      fluid
+      :height="120"
+    />
 
     <div>
       <v-card-title class="ps-2">

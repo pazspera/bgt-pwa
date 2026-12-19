@@ -1,7 +1,7 @@
 import { describe, it, afterEach, vi, expect } from "vitest";
 import * as CollectionApiService from "@/api/collectionApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
-import { mockCollectionsListResponse, mockCollectionsEmptyListResponse } from "@/mocks/data/collectionsApi";
+import { mockCollectionsListResponse, mockCollectionsEmptyListResponse, mockCollectionsNoCollectionResponse } from "@/mocks/data/collectionsApi";
 import { useCollectionsApi } from "./useCollectionsApi";
 import { expectSharedInitialState, expectLoadingState, expectSharedEndState } from "@/tests/utils/apiComposables";
 
@@ -111,6 +111,27 @@ describe("fetchCollections", ()=> {
 
     expectSharedEndState(getCollectionsSpy, loading.value);
     expect(errorFetchCollections.value).toBe(API_ERROR_MESSAGES.NETWORK_ERROR);
+    expect(collection.value).toEqual([]);
+    expect(totalBoardgames.value).toBe(0);
+  });
+
+  it("success: expone el id de la ludoteca", async()=> {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValueOnce(mockCollectionsListResponse);
+
+    const { collectionId, fetchCollections } = useCollectionsApi();
+    await fetchCollections();
+
+    expect(collectionId.value).toBe(mockCollectionsListResponse.id);
+  });
+
+  it("sin ludoteca (la API responde 200 con solo games: []): collectionId es null", async()=> {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValueOnce(mockCollectionsNoCollectionResponse);
+
+    const { collection, collectionId, totalBoardgames, errorFetchCollections, fetchCollections } = useCollectionsApi();
+    await fetchCollections();
+
+    expect(errorFetchCollections.value).toBeNull();
+    expect(collectionId.value).toBeNull();
     expect(collection.value).toEqual([]);
     expect(totalBoardgames.value).toBe(0);
   });

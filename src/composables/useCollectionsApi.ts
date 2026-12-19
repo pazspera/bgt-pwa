@@ -4,6 +4,8 @@ import { CollectionsApiResponse, CollectionsListResponse } from "@/types/domain/
 
 export function useCollectionsApi() {
   const collection: Ref<CollectionsApiResponse[]> = ref([]);
+  // Id de la ludoteca principal: null si el usuario todavía no tiene (la respuesta viene solo con games: []).
+  const collectionId: Ref<string | null> = ref(null);
   const totalBoardgames: Ref<number> = ref(0);
   const loading: Ref<boolean> = ref(false);
   const errorFetchCollections: Ref<string | null> = ref(null);
@@ -15,6 +17,7 @@ export function useCollectionsApi() {
     try {
       const fetchedCollection: CollectionsListResponse = await CollectionApiService.getCollections();
       const games = fetchedCollection.games ?? [];
+      collectionId.value = fetchedCollection.id ?? null;
       totalBoardgames.value = games.length;
       collection.value = games;
     } catch (err) {
@@ -24,5 +27,5 @@ export function useCollectionsApi() {
     }
   };
 
-  return { collection, totalBoardgames, loading, errorFetchCollections, fetchCollections };
+  return { collection, collectionId, totalBoardgames, loading, errorFetchCollections, fetchCollections };
 }

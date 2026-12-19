@@ -5,6 +5,10 @@ export const mockCollectionsApiResponse: CollectionsApiResponse = {
   name: "7 Wonders",
   bgg_id: 68448,
   description: "Juego de desarrollo de civilización",
+  image_url: "https://cf.geekdo-images.com/7-wonders.jpg",
+  thumbnail_url: "https://cf.geekdo-images.com/7-wonders_thumb.jpg",
+  year_published: 2010,
+  is_expansion: false,
   min_players: 2,
   max_players: 7,
   playing_time: 45,
@@ -27,6 +31,10 @@ export const mockCollectionsListResponse: CollectionsListResponse = {
       name: "Carcassonne",
       bgg_id: 822,
       description: "Juego de colocación de losetas",
+      image_url: "https://cf.geekdo-images.com/carcassonne.jpg",
+      thumbnail_url: "https://cf.geekdo-images.com/carcassonne_thumb.jpg",
+      year_published: 2000,
+      is_expansion: false,
       min_players: 2,
       max_players: 5,
       playing_time: 45,
@@ -39,6 +47,10 @@ export const mockCollectionsListResponse: CollectionsListResponse = {
       name: "7 Wonders",
       bgg_id: 68448,
       description: "Juego de desarrollo de civilización",
+      image_url: "https://cf.geekdo-images.com/7-wonders.jpg",
+      thumbnail_url: "https://cf.geekdo-images.com/7-wonders_thumb.jpg",
+      year_published: 2010,
+      is_expansion: false,
       min_players: 2,
       max_players: 7,
       playing_time: 45,
@@ -57,5 +69,10 @@ export const mockCollectionsEmptyListResponse: CollectionsListResponse = {
   is_primary: true,
   created_at: "2025-12-02T13:20:37.599276Z",
   updated_at: "2025-12-02T13:25:31.244572Z",
+  "games": []
+}
+
+// Sin ludoteca: la API responde 200 con solo games: [] (el resto de los campos se omiten).
+export const mockCollectionsNoCollectionResponse: CollectionsListResponse = {
   "games": []
 }
