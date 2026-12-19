@@ -4,21 +4,37 @@ import { apiClient } from "@/utils/apiClient";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-export async function getPlayers(sortBy: string = "created_at", order: string = "asc") {
-  const params = new URLSearchParams({
-    sortBy: sortBy,
-    order: order
-  })
+// Máximo por pedido que acepta la API (sin limit devuelve solo 10).
+const PLAYERS_PAGE_SIZE = 100;
+
+// Trae todos los jugadores, en los pedidos que hagan falta: la lista completa se usa para elegir
+// quiénes jugaron y para no repetir nombres.
+export async function getPlayers(sortBy: string = "created_at", order: string = "asc"): Promise<PlayersListResponse> {
+  const players: PlayerApiResponse[] = [];
 
   try {
-    const response = await apiClient(`${API_BASE_URL}v1/players?${params.toString()}`, { method: "GET" });
+    while (true) {
+      const params = new URLSearchParams({
+        sortBy: sortBy,
+        order: order,
+        limit: String(PLAYERS_PAGE_SIZE),
+        offset: String(players.length),
+      })
+      const response = await apiClient(`${API_BASE_URL}v1/players?${params.toString()}`, { method: "GET" });
 
-    if(!response.ok) {
-      throw new Error(API_ERROR_MESSAGES.GET_PLAYERS_FAILED(response.status));
+      if(!response.ok) {
+        throw new Error(API_ERROR_MESSAGES.GET_PLAYERS_FAILED(response.status));
+      }
+
+      const page: PlayersListResponse = await response.json();
+      const data = page.data ?? [];
+      players.push(...data);
+
+      // Una página vacía también corta: el total puede cambiar entre un pedido y otro.
+      if(data.length === 0 || players.length >= page.total) {
+        return { ...page, offset: 0, data: players };
+      }
     }
-
-    const data: PlayersListResponse = await response.json();
-    return data;
   } catch (error) {
     throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(error?.message));
   }
