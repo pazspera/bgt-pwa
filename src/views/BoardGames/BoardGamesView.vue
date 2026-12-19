@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { onBeforeMount, ref, type Ref } from "vue";
+import { onBeforeMount, ref, computed, watch, type Ref } from "vue";
 import { useCollectionsApi } from '@/composables/useCollectionsApi';
 import CardGrid from '@/components/organisms/CardGrid.vue';
 import LoadingRow from '@/components/molecules/LoadingRow.vue';
 import AddGameDialog from '@/components/organisms/AddGameDialog.vue';
-import { CollectionsApiResponse } from '../../types/domain/collectionsApi';
+import AddBoardgameSheet from '@/components/organisms/AddBoardgameSheet.vue';
+import EmptyCollection from '@/components/organisms/EmptyCollection.vue';
+import { CollectionsApiResponse, BoardgameSearchResult } from '../../types/domain/collectionsApi';
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
 import DisplayTitle from "@/components/atoms/typography/DisplayTitle.vue";
+import AppButton from "@/components/atoms/buttons/AppButton.vue";
 import { GENERAL_UI_TEXT } from "@/constants/generalText";
+import { BUTTONS_TEXT } from "@/constants/buttonsText";
+import { COLLECTION_STATUS } from "@/constants/ui_feedback/collection";
 import { useDocumentTitle } from "@/composables/useDocumentTitle";
 import { DOCUMENT_TITLES } from "@/constants/documentTitles";
 
@@ -16,14 +21,14 @@ defineOptions({ name: "BoardGamesView" });
 
 useDocumentTitle(DOCUMENT_TITLES.BOARDGAMES);
 
-// const isSavedSnackBarVisible: Ref<boolean> = ref(false);
-// const savedSnackBarColor: Ref<string> = ref("");
-// const savedSnackBarText: Ref<string> = ref("");
 const isAddGameDialogOpen: Ref<boolean> = ref(false);
 const selectedBoardgame: Ref<CollectionsApiResponse | null> = ref(null);
+const isSearchSheetOpen: Ref<boolean> = ref(false);
 
-const { collection, totalBoardgames, loading: loadingList, errorFetchCollections, fetchCollections } = useCollectionsApi();
+const { collection, collectionId, totalBoardgames, loading: loadingList, errorFetchCollections, fetchCollections } = useCollectionsApi();
 const { isSnackbarVisible, message, color, timeout, hide, success, error } = useAppSnackbar();
+
+const existingBoardgameIds = computed(() => collection.value.map((game) => game.id));
 
 const handleAddGame = (boardgame: CollectionsApiResponse) => {
   selectedBoardgame.value = boardgame;
@@ -38,9 +43,32 @@ const handleSaveError = (message: string) => {
   error(message);
 }
 
+const handleBoardgameAdded = (game: BoardgameSearchResult) => {
+  success(COLLECTION_STATUS.BOARDGAME_ADDED(game.name));
+  needsRefresh.value = true;
+  // El alta terminó con la hoja ya cerrada: no va a haber otro cierre que actualice.
+  if (!isSearchSheetOpen.value) {
+    refreshCollection();
+  }
+}
+
+// Hay juegos agregados que la ludoteca en pantalla todavía no muestra.
+const needsRefresh: Ref<boolean> = ref(false);
+
+const refreshCollection = () => {
+  needsRefresh.value = false;
+  fetchCollections();
+}
+
+// Al cerrar el buscador la ludoteca se actualiza, solo si se agregó algo o si el último pedido falló.
+watch(isSearchSheetOpen, (open) => {
+  if (!open && (needsRefresh.value || errorFetchCollections.value)) {
+    refreshCollection();
+  }
+});
+
 onBeforeMount(async () => {
   await fetchCollections();
-  console.log(collection.value);
 })
 
 </script>
@@ -50,31 +78,38 @@ onBeforeMount(async () => {
     <v-row>
       <v-col>
         <DisplayTitle>Ludoteca</DisplayTitle>
+        <AppButton
+          @click="isSearchSheetOpen = true"
+          color="primary"
+          variant="elevated"
+          density="default"
+          :label="BUTTONS_TEXT.ADD_BOARDGAME"
+          data-testid="btn-open-boardgame-search"
+        />
+        <br/>
+        <br/>
       </v-col>
     </v-row>
 
-    <!-- error on the boardgames list initial fetch -->
+    <!-- error fetching the boardgames list; the games already loaded stay visible below -->
     <v-row v-if="errorFetchCollections">
       <v-col>
         <v-alert color="error" :title="GENERAL_UI_TEXT.ALERT_ERROR" :text="errorFetchCollections"></v-alert>
       </v-col>
     </v-row>
 
-    <!-- loading -->
-    <LoadingRow v-else-if="loadingList" />
-
     <CardGrid
-      v-else-if="collection && collection.length > 0"
+      v-if="collection.length > 0"
       :data="collection"
       type="boardgame"
       @add-game="handleAddGame"
     ></CardGrid>
 
+    <!-- loading (first load: a refresh keeps the cards on screen) -->
+    <LoadingRow v-else-if="loadingList" />
+
     <!-- no boardgames to show -->
-    <v-row v-else>
-      <SubsectionTitle>{{ GENERAL_UI_TEXT.NO_DATA_BOARDGAMES_TITLE }}</SubsectionTitle>
-      <BodyText>{{ GENERAL_UI_TEXT.NO_DATA_BOARDGAMES_CTA }}</BodyText>
-    </v-row>
+    <EmptyCollection v-else-if="!errorFetchCollections" />
 
     <!-- snackbar for saved game -->
     <AppSnackbar
@@ -89,8 +124,16 @@ onBeforeMount(async () => {
       v-if="selectedBoardgame"
       v-model="isAddGameDialogOpen"
       :boardgame="selectedBoardgame"
+      :collection-id="collectionId"
       @success="handleSaveSuccess"
       @error="handleSaveError"
+    />
+
+    <AddBoardgameSheet
+      v-model="isSearchSheetOpen"
+      :existing-boardgame-ids="existingBoardgameIds"
+      @added="handleBoardgameAdded"
+      @add-failed="handleSaveError"
     />
   </v-container>
 </template>

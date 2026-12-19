@@ -14,7 +14,8 @@ import {
   faDice, faUsers, faBoxArchive, faBars, faSun, faMoon, faTrash, faPenToSquare,
   faPlus, faTriangleExclamation, faSquare, faCaretDown, faCheck,
   faCheckSquare, faCalendar, faChevronLeft, faChevronRight, faChevronDown,
-  faChevronUp, faFloppyDisk, faCircleCheck, faTrophy, faUserGroup, faClock
+  faChevronUp, faFloppyDisk, faCircleCheck, faTrophy, faUserGroup, faClock,
+  faTimesCircle
 } from "@fortawesome/free-solid-svg-icons";
 import { VDateInput } from "vuetify/labs/VDateInput";
 
@@ -146,7 +147,8 @@ library.add(
   faDice, faUsers, faBoxArchive, faBars, faSun, faMoon, faTrash, faPenToSquare,
   faPlus, faTriangleExclamation, faSquare, faCaretDown, faCheck, faCheckSquare,
   faCalendar, faChevronLeft, faChevronRight, faChevronDown, faChevronUp,
-  faFloppyDisk, faCircleCheck, faTrophy, faUserGroup, faClock
+  faFloppyDisk, faCircleCheck, faTrophy, faUserGroup, faClock,
+  faTimesCircle
 );
 
 // Initialize app

@@ -9,6 +9,7 @@ import DetailText from '../atoms/typography/DetailText.vue';
 import { BOARDGAME_CARD_TEXT } from '@/constants/ui_text/BoardGameCard';
 import { getBoardgameComplexity } from '@/utils/boardgame';
 import CardInfo from '../atoms/typography/CardInfo.vue';
+import BoardgameThumbnail from '@/components/atoms/BoardgameThumbnail.vue';
 
 const props = defineProps<{
   boardgame: CollectionsApiResponse
@@ -30,6 +31,14 @@ const emit = defineEmits<{
     hover
   >
 
+    <BoardgameThumbnail
+      class="mb-3"
+      :url="boardgame.image_url || boardgame.thumbnail_url"
+      :name="boardgame.name"
+      fluid
+      :height="120"
+    />
+
     <div>
       <v-card-title class="ps-2">
         <CardHeading class="mb-n1">
@@ -43,17 +52,17 @@ const emit = defineEmits<{
     </div>
 
     <div class="ps-2 pt-3 pb-2 boardgame-card-info">
-      <div class="mb-1">
+      <div v-if="boardgame.min_players != null && boardgame.max_players != null" class="mb-1" data-testid="boardgame-players">
         <FontAwesomeIcon :icon="faUserGroup" class="me-1" />
         <CardInfo>{{ BOARDGAME_CARD_TEXT.MIN_MAX_PLAYERS(boardgame.min_players, boardgame.max_players) }}</CardInfo>
       </div>
-      <div class="playtime-item">
+      <div v-if="boardgame.playing_time != null" class="playtime-item" data-testid="boardgame-playtime">
         <FontAwesomeIcon :icon="faClock" class="me-1" />
         <CardInfo>{{ BOARDGAME_CARD_TEXT.PLAYING_TIME(boardgame.playing_time) }}</CardInfo>
       </div>
     </div>
 
-    <div class="ps-2 pb-3">
+    <div v-if="boardgame.complexity != null" class="ps-2 pb-3" data-testid="boardgame-complexity">
       <v-chip>
         <CardInfo>{{ getBoardgameComplexity(boardgame.complexity) }}</CardInfo>
       </v-chip>
