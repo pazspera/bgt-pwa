@@ -7,6 +7,8 @@ import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 vi.mock("@/utils/apiClient", () => ({ apiClient: vi.fn() }));
 
 import { apiClient } from "@/utils/apiClient";
+import { useAuthStore } from "@/stores/AuthStore";
+import { router } from "@/tests/utils/createRouterMock";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import App from "./App.vue";
 
@@ -30,10 +32,39 @@ const mountApp = () => mount(App, {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
   setActivePinia(createPinia());
+  // El router simulado no hace una navegación inicial: su isReady() no se resuelve nunca.
+  vi.spyOn(router, "isReady").mockResolvedValue(undefined);
 });
 
 describe("App", () => {
+  const ana = { username: "ana", name: "Ana", email: "ana@example.com" };
+  const isUsersMe = ([url]: unknown[]) => String(url).endsWith("v1/users/me");
+
+  it("al abrir con sesión pide el usuario y lo guarda", async () => {
+    vi.mocked(apiClient).mockImplementation(async (url) => new Response(
+      JSON.stringify(url.endsWith("v1/users/me") ? ana : { serverTime: new Date().toISOString() }),
+      { status: 200 },
+    ));
+    useAuthStore().setTokens({ access_token: "at", refresh_token: "rt", id_token: "it", expires_in: 3600 });
+
+    mountApp();
+    await flushPromises();
+
+    expect(useAuthStore().user).toEqual(ana);
+  });
+
+  it("en una página pública no pide el usuario", async () => {
+    vi.mocked(apiClient).mockImplementation(async () => new Response("{}", { status: 200 }));
+    await router.push({ name: "Welcome" });
+
+    mountApp();
+    await flushPromises();
+
+    expect(vi.mocked(apiClient).mock.calls.some(isUsersMe)).toBe(false);
+  });
+
   it("con la API bien, abre sin avisos", async () => {
     vi.mocked(apiClient).mockResolvedValue(new Response(
       JSON.stringify({ serverTime: new Date().toISOString() }),
