@@ -20,6 +20,9 @@ export const API_ERROR_MESSAGES = {
 
   SEARCH_BOARDGAMES_FAILED: (status: number) => `Error ${status}: No se pudo buscar en el catálogo`,
   ADD_BOARDGAME_TO_COLLECTION_FAILED: (status: number) => `Error ${status}: No se pudo agregar el juego a la ludoteca`,
+  REMOVE_BOARDGAME_FAILED: (status: number) => `Error ${status}: No se pudo quitar el juego de la ludoteca`,
+  GET_BOARDGAME_NOT_FOUND: (id: string) => `Juego con id ${id} no encontrado`,
+  GET_BOARDGAME_FAILED: (status: number, id: string) => `Error ${status}: No se pudo obtener el detalle del juego ${id}`,
 
   CREATE_GAME_ERROR: (status: number) => `Error ${status}: No se pudo crear la partida`,
   DELETE_GAME_NOT_FOUND: (id: string) => `No se pudo encontrar la partida con id ${id}`,

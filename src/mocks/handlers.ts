@@ -131,6 +131,51 @@ export const handlers = [
     })
   }),
 
+  // DELETE /collections/:id/games/:game_id: quita un juego de una ludoteca.
+  // Como la API real: pide el id de la ludoteca (no "primary") y da 204 aunque el juego no estuviera.
+  http.delete("*/collections/:id/games/:game_id", async({ params }) => {
+    if (params.id !== mockPrimaryCollection.id) {
+      return HttpResponse.json(
+        { error: "Bad Request", message: "Invalid id" },
+        { status: 400 }
+      );
+    }
+
+    const index = mockCollectionGames.findIndex((g) => g.id === params.game_id);
+    if (index !== -1) {
+      mockCollectionGames.splice(index, 1);
+    }
+
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  // GET /boardgames/:id - detalle completo del juego
+  http.get("*/boardgames/:id", async({ params, request }) => {
+    const url = new URL(request.url);
+
+    // fix so msw doesn't interfere with loading the views
+    if(url.pathname.endsWith(".vue") || url.pathname.endsWith("js")) {
+      return;
+    }
+
+    const gameId = params.id as string;
+    const game = mockBoardgameCatalog.find(g => g.id === gameId);
+
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    if (!game) {
+      return HttpResponse.json(
+        { error: "Not Found", message: "Juego no encontrado" },
+        { status: 404 }
+      );
+    }
+
+    return HttpResponse.json(game, {
+      status: 200,
+      statusText: "OK"
+    });
+  }),
+
   // GET /boardgames?name=: búsqueda del catálogo (mínimo 2 letras, como la API real)
   http.get("*/boardgames", async({ request }) => {
     const url = new URL(request.url);

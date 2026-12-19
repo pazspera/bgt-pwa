@@ -1,8 +1,8 @@
-import type { CollectionsApiResponse } from "@/types/domain/collectionsApi";
+import type { BoardgameDetailResponse, CollectionsApiResponse } from "@/types/domain/collectionsApi";
 
 // Catálogo de ejemplo para el modo mock (VITE_MOCK_API=true): lo que trae GET /boardgames?name=.
 // Incluye un juego sin miniatura (ícono de respaldo), una expansión y uno sin imagen grande.
-export const mockBoardgameCatalog: CollectionsApiResponse[] = [
+export const mockBoardgameCatalog: BoardgameDetailResponse[] = [
   {
     id: "492d002e-76e3-4e72-a0ce-b739a4f4f86c",
     name: "Catan",
@@ -16,6 +16,12 @@ export const mockBoardgameCatalog: CollectionsApiResponse[] = [
     max_players: 4,
     playing_time: 60,
     complexity: 2.31,
+    // Detalle (GET /boardgames/:id); los demás juegos todavía no lo tienen.
+    min_age: 10,
+    best_with: "Best with 4 players",
+    recommended_with: "Recommended with 3–4 players",
+    min_playtime: 60,
+    max_playtime: 120,
     created_at: "2025-11-01T12:00:00Z",
     updated_at: "2025-11-01T12:00:00Z",
   },

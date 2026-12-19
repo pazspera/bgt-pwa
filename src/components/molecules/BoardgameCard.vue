@@ -42,7 +42,12 @@ const emit = defineEmits<{
     <div>
       <v-card-title class="ps-2">
         <CardHeading class="mb-n1">
-          {{ boardgame.name }}
+          <!-- El link cubre toda la tarjeta (ver .card-link); el botón queda por encima -->
+          <router-link
+            :to="{ name: 'BoardgameDetail', params: { id: boardgame.id } }"
+            class="card-link"
+            data-testid="boardgame-detail-link"
+          >{{ boardgame.name }}</router-link>
         </CardHeading>
       </v-card-title>
 
@@ -75,6 +80,7 @@ const emit = defineEmits<{
         :label="BUTTONS_TEXT.ADD_GAME"
         density="default"
         :icon="faPlus"
+        class="card-action"
         @click="emit('add-game', boardgame)"
       >
       </AppButton>
@@ -89,6 +95,29 @@ const emit = defineEmits<{
   flex-direction: column;
   align-items: self-start;
   padding: 12px;
+}
+
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Tocar cualquier parte de la tarjeta abre el detalle */
+.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.card-link:focus-visible::after {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.card-action {
+  position: relative;
+  z-index: 2;
 }
 
 .boardgame-card-info {

@@ -1,6 +1,6 @@
 import { it, vi, beforeEach, describe, expect, afterEach } from "vitest";
 import { mockCollectionsListResponse } from "@/mocks/data/collectionsApi";
-import { addBoardgameToPrimary, getCollections } from "./collectionApiService";
+import { addBoardgameToPrimary, removeBoardgame, getCollections } from "./collectionApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import { setActivePinia, createPinia } from "pinia";
 import { useAuthStore } from "@/stores/AuthStore";
@@ -84,5 +84,29 @@ describe("collectionApiService: addBoardgameToPrimary()", ()=> {
     vi.spyOn(global, "fetch").mockRejectedValue(new TypeError(API_ERROR_MESSAGES.NETWORK_ERROR));
 
     await expect(addBoardgameToPrimary("game-1")).rejects.toThrow(API_ERROR_MESSAGES.UNKNOWN_ERROR(API_ERROR_MESSAGES.NETWORK_ERROR));
+  });
+})
+
+describe("collectionApiService: removeBoardgame()", ()=> {
+  afterEach(()=> {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+  })
+
+  it("success: hace DELETE con el id real de la ludoteca", async()=> {
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: true, status: 204 } as unknown as Response);
+
+    await removeBoardgame("ludoteca-1", "game-1");
+
+    expect(global.fetch).toHaveBeenCalledWith(
+      `${API_BASE_URL}v1/collections/ludoteca-1/games/game-1`,
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("error: internal server error (500)", async()=> {
+    vi.spyOn(global, "fetch").mockResolvedValue({ ok: false, status: 500 } as unknown as Response);
+
+    await expect(removeBoardgame("ludoteca-1", "game-1")).rejects.toThrow(API_ERROR_MESSAGES.REMOVE_BOARDGAME_FAILED(500));
   });
 })

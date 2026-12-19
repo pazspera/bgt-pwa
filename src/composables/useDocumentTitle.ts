@@ -1,8 +1,11 @@
-import { onMounted } from "vue";
+import { onMounted, toValue, watchEffect, type MaybeRefOrGetter } from "vue";
 
-export function useDocumentTitle(title:string) {
+// Acepta un texto fijo, un ref o un getter (el título cambia cuando cambia su valor).
+export function useDocumentTitle(title: MaybeRefOrGetter<string>) {
   onMounted(()=> {
-    document.title = title;
+    watchEffect(() => {
+      document.title = toValue(title);
+    });
   })
 
   return { useDocumentTitle };

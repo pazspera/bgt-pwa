@@ -1,4 +1,4 @@
-import type { BoardgameSearchResult } from "@/types/domain/collectionsApi";
+import type { BoardgameSearchResult, BoardgameDetailResponse } from "@/types/domain/collectionsApi";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import { apiClient } from "@/utils/apiClient";
 
@@ -28,6 +28,31 @@ export async function searchBoardgames(name: string, signal?: AbortSignal): Prom
     return data.data ?? [];
   } catch (error) {
     // La cancelación no es un error: la propaga tal cual para que quien canceló la descarte.
+    if (error?.name === "AbortError") {
+      throw error;
+    }
+    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(error?.message));
+  }
+}
+
+// Obtiene el detalle completo de un juego (incluye campos de boardgame_details).
+export async function getBoardgame(id: string, signal?: AbortSignal): Promise<BoardgameDetailResponse> {
+  try {
+    const response = await apiClient(`${API_BASE_URL}v1/boardgames/${id}`, {
+      method: "GET",
+      signal,
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        throw new Error(API_ERROR_MESSAGES.GET_BOARDGAME_NOT_FOUND(id));
+      }
+      throw new Error(API_ERROR_MESSAGES.GET_BOARDGAME_FAILED(response.status, id));
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
     if (error?.name === "AbortError") {
       throw error;
     }
