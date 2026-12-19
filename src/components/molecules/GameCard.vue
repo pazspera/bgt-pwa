@@ -2,7 +2,7 @@
 import type { GameApiResponse } from '../../types/domain/gamesApi';
 import { ref } from "vue";
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { faTrophy, faChevronDown, faChevronUp, } from '@fortawesome/free-solid-svg-icons';
+import { faCircleCheck, faTrophy, faChevronDown, faChevronUp, } from '@fortawesome/free-solid-svg-icons';
 import CardHeading from '@/components/atoms/typography/CardHeading.vue';
 import MinorHeading from '@/components/atoms/typography/MinorHeading.vue';
 import EditButton from '@/components/atoms/buttons/EditButton.vue';
@@ -117,8 +117,13 @@ const getWinner = () => {
                 <DetailText
                   class="detail-text"
                   :class="{ 'winner-player': player.is_winner }">
-                    {{ player.player_name }}
+                    {{ player.player_name }}<template v-if="player.username"> (@{{ player.username }})</template>
                 </DetailText>
+                <FontAwesomeIcon
+                  v-if="player.is_registered"
+                  :icon="faCircleCheck"
+                  class="ps-1"
+                />
                 <FontAwesomeIcon
                   v-if="player.is_winner"
                   :icon="faTrophy"

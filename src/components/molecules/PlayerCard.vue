@@ -6,6 +6,7 @@ import { findInitials, getRandomNumber } from '@/utils/generalUtils';
 import { ref, type Ref } from "vue";
 import AppButton from '@/components/atoms/buttons/AppButton.vue';
 import MinorHeading from '@/components/atoms/typography/MinorHeading.vue';
+import DetailText from '@/components/atoms/typography/DetailText.vue';
 import EditButton from '@/components/atoms/buttons/EditButton.vue';
 import DeleteButton from '@/components/atoms/buttons/DeleteButton.vue';
 
@@ -61,6 +62,7 @@ const backgroundAvatar: Ref<string> = ref(randomBackground());
         :icon="faCircleCheck"
         class="ms-1"
       />
+      <DetailText v-if="player.username" class="ms-2" data-testid="player-card-username">@{{ player.username }}</DetailText>
     </v-card-item>
 
     <v-card-actions class="player-card-actions">

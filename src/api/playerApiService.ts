@@ -71,6 +71,10 @@ export async function createPlayer(newPlayer: CreatePlayerRequest) {
       throw new Error(API_ERROR_MESSAGES.CREATE_PLAYER_ERROR(400));
     }
     
+    if(response.status === 409) {
+      throw new Error(API_ERROR_MESSAGES.PLAYER_USER_TAKEN);
+    }
+
     if(!response.ok) {
       throw new Error(API_ERROR_MESSAGES.CREATE_PLAYER_ERROR(response.status));
     }
@@ -108,6 +112,42 @@ export async function updatePlayer(id: string, updatedData: UpdatePlayerRequest)
 
     const data = await response.json();
     return data;
+  } catch (error) {
+    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(error?.message));
+  }
+}
+
+// Vincula el jugador a un usuario de BGT. Vale para todas sus partidas: apuntan al jugador.
+export async function linkPlayer(id: string, userId: string): Promise<PlayerApiResponse> {
+  try {
+    const response = await apiClient(`${API_BASE_URL}v1/players/${id}/user`, {
+      method: "PUT",
+      body: JSON.stringify({ user_id: userId }),
+    });
+
+    if(response.status === 409) {
+      throw new Error(API_ERROR_MESSAGES.PLAYER_USER_TAKEN);
+    }
+
+    if(!response.ok) {
+      throw new Error(API_ERROR_MESSAGES.LINK_PLAYER_ERROR(response.status));
+    }
+
+    return await response.json();
+  } catch (error) {
+    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(error?.message));
+  }
+}
+
+export async function unlinkPlayer(id: string): Promise<PlayerApiResponse> {
+  try {
+    const response = await apiClient(`${API_BASE_URL}v1/players/${id}/user`, { method: "DELETE" });
+
+    if(!response.ok) {
+      throw new Error(API_ERROR_MESSAGES.UNLINK_PLAYER_ERROR(response.status));
+    }
+
+    return await response.json();
   } catch (error) {
     throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(error?.message));
   }

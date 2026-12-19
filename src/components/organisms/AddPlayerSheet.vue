@@ -4,14 +4,20 @@ import AppButton from '@/components/atoms/buttons/AppButton.vue';
 import { object, string } from "yup";
 import { toTypedSchema } from '@vee-validate/yup';
 import { useForm, useField } from 'vee-validate';
-import { computed } from "vue";
+import { computed, watch } from "vue";
 import { VExpandTransition } from 'vuetify/components';
 import { AddPlayerSheetText } from '@/constants/ui_text/AddPlayerSheet';
+import UserSearchResults from '@/components/molecules/UserSearchResults.vue';
+import { useUserSearch } from '@/composables/useUserSearch';
+import type { UserSearchResult } from "../../types/domain/userApi";
 
-defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: boolean,
-  errorMessage?: string
-}>()
+  errorMessage?: string,
+  // Usuarios de BGT que ya están vinculados a un jugador de la lista.
+  linkedUserIds?: string[],
+  saving?: boolean,
+}>(), { linkedUserIds: () => [] })
 defineOptions({ name: "AddPlayerSheet" });
 
 const validationSchema = toTypedSchema(
@@ -35,6 +41,19 @@ const {
   errorMessage: playerNameError,
   validate
 } = useField<string>("playerName");
+
+// El mismo campo sirve para el nombre y para buscar entre los usuarios de BGT ("@" adelante es opcional).
+const { results, status, errorMessage: searchError, setQuery } = useUserSearch();
+watch(playerNameValue, (name) => setQuery((name ?? "").trim().replace(/^@/, "")));
+
+// Al abrir, siempre vacío: si el alta anterior salió bien, el padre cierra la hoja sin pasar por closeSheet.
+watch(() => props.modelValue, (open) => {
+  if (open) resetForm();
+});
+
+const selectUser = (user: UserSearchResult) => {
+  emit("playerAdded", { name: user.name, user_id: user.id });
+}
 
 const isPersistent = computed(()=> playerNameValue.value?.length > 0);
 
@@ -68,8 +87,20 @@ defineExpose({
             v-model="playerNameValue" 
             :label="AddPlayerSheetText.labels.playerName"
             :error-messages="playerNameError" 
+            :hint="AddPlayerSheetText.hints.account"
+            persistent-hint
+            autocomplete="off"
             data-testid="input-player-name"
           ></v-text-field>
+          <UserSearchResults
+            class="mt-2"
+            :status="status"
+            :results="results"
+            :error-message="searchError"
+            :linked-user-ids="linkedUserIds"
+            :disabled="saving"
+            @select="selectUser"
+          />
           <div class="sheet-buttons">
             <AppButton
               type="submit" 

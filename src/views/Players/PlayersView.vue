@@ -4,6 +4,8 @@ import { useRoute, useRouter } from "vue-router";
 import AddPlayerSheet from "@/components/organisms/AddPlayerSheet.vue";
 import EditPlayerSheet from "@/components/organisms/EditPlayerSheet.vue";
 import { usePlayersApi } from "@/composables/usePlayersApi";
+import * as PlayerApiService from "@/api/playerApiService";
+import type { UserSearchResult } from "../../types/domain/userApi";
 import { usePlayerApi } from "@/composables/usePlayerApi";
 import CardGrid from "@/components/organisms/CardGrid.vue";
 import type { CreatePlayerRequest, PlayerApiResponse, UpdatePlayerRequest } from "../../types/domain/playerApi";
@@ -77,11 +79,15 @@ const confirmDelete = async () => {
 }
 
 const handlePlayerAdded = async (newPlayer: CreatePlayerRequest)=> {
-  const formattedName = capitalize(newPlayer.name);
+  errorText.value = "";
+  // El nombre de un usuario de BGT va tal cual está en su cuenta.
+  const formattedName = newPlayer.user_id ? newPlayer.name : capitalize(newPlayer.name);
   const playerNameExists = doesPlayerExist(formattedName);
 
   if(playerNameExists) {
-    errorText.value = PLAYER_STATUS.ERROR.CREATE_ALREADY_EXISTS(formattedName);
+    errorText.value = newPlayer.user_id
+      ? PLAYER_STATUS.ERROR.CREATE_LINKED_NAME_EXISTS(formattedName)
+      : PLAYER_STATUS.ERROR.CREATE_ALREADY_EXISTS(formattedName);
     return;
   }
 
@@ -97,7 +103,7 @@ const handlePlayerAdded = async (newPlayer: CreatePlayerRequest)=> {
     if(currentPage.value !== totalPages.value) goToPage(totalPages.value);
     success(PLAYER_STATUS.CREATED(formattedName));
   } catch {
-    error(PLAYER_STATUS.ERROR.CREATE);
+    error((newPlayer.user_id && errorCreatePlayer.value) || PLAYER_STATUS.ERROR.CREATE);
   }
 }
 
@@ -126,6 +132,30 @@ const handlePlayerUpdated = async (updatedPlayer: { id: string, name: UpdatePlay
   }
 
 }
+
+const linkedUserIds = computed(() => players.value.flatMap(p => p.user_id ? [p.user_id] : []));
+const linking = ref(false);
+
+// Vincular y desvincular dejan la hoja abierta, que muestra cómo quedó. Sin aviso: en el celular la taparía.
+const changeLink = async (id: string, action: () => Promise<PlayerApiResponse>) => {
+  linking.value = true;
+  editErrorText.value = "";
+  try {
+    const updated = await action();
+    players.value = players.value.map(p => p.id === id ? updated : p);
+    if(playerToEdit.value?.id === id) playerToEdit.value = updated;
+  } catch (err) {
+    editErrorText.value = err.message;
+  } finally {
+    linking.value = false;
+  }
+}
+
+const handleLinkUser = ({ id, user }: { id: string, user: UserSearchResult }) =>
+  changeLink(id, () => PlayerApiService.linkPlayer(id, user.id));
+
+const handleUnlinkUser = ({ id }: { id: string }) =>
+  changeLink(id, () => PlayerApiService.unlinkPlayer(id));
 
 const doesPlayerExist = (name: string) => {
   return players.value.some(player => player.name === name);
@@ -282,6 +312,8 @@ const goToPage = (page: number) => {
     <AddPlayerSheet
       v-model="isSheetVisible"
       :errorMessage="errorText"
+      :linkedUserIds="linkedUserIds"
+      :saving="loadingList"
       @playerAdded="handlePlayerAdded"
     />
 
@@ -289,6 +321,10 @@ const goToPage = (page: number) => {
       v-model="isEditSheetVisible"
       :errorMessage="editErrorText"
       :player="playerToEdit"
+      :linkedUserIds="linkedUserIds"
+      :linking="linking"
+      @linkUser="handleLinkUser"
+      @unlinkUser="handleUnlinkUser"
       @playerUpdated="handlePlayerUpdated"
     />
   </v-container>

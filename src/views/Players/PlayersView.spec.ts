@@ -142,3 +142,64 @@ describe("PlayersView: avisos", () => {
     expect(names()).toEqual(["Jugador 1"]);
   });
 });
+
+describe("PlayersView: usuarios de BGT", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const nico = { id: "u1", name: "Nico DJ", username: "nico" };
+  const linked = { ...player(1), user_id: "u1", username: "nico", is_registered: true };
+
+  it("agrega un usuario con el nombre tal cual y lo marca como ya agregado", async () => {
+    const { wrapper } = await mountView(1);
+    const create = vi.spyOn(PlayerApiService, "createPlayer").mockResolvedValue({ ...player(2), ...linked, id: "id-2" });
+
+    wrapper.getComponent(AddPlayerSheet).vm.$emit("playerAdded", { name: "Nico DJ", user_id: "u1" });
+    await flushPromises();
+
+    expect(create).toHaveBeenCalledWith({ name: "Nico DJ", user_id: "u1" });
+    expect(wrapper.getComponent(AddPlayerSheet).props("linkedUserIds")).toEqual(["u1"]);
+  });
+
+  it("si ya hay un jugador con ese nombre, sugiere vincularlo y no crea otro", async () => {
+    const { wrapper } = await mountView(1);
+    const create = vi.spyOn(PlayerApiService, "createPlayer");
+
+    wrapper.getComponent(AddPlayerSheet).vm.$emit("playerAdded", { name: "Jugador 1", user_id: "u1" });
+    await flushPromises();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(wrapper.getComponent(AddPlayerSheet).props("errorMessage")).toBe(PLAYER_STATUS.ERROR.CREATE_LINKED_NAME_EXISTS("Jugador 1"));
+  });
+
+  it("vincular y desvincular actualizan la lista y la hoja abierta", async () => {
+    const { wrapper } = await mountView(1);
+    vi.spyOn(PlayerApiService, "linkPlayer").mockResolvedValue(linked);
+    vi.spyOn(PlayerApiService, "unlinkPlayer").mockResolvedValue(player(1));
+    const sheet = wrapper.getComponent(EditPlayerSheet);
+    const card = () => wrapper.getComponent(CardGrid).props("data")[0] as PlayerApiResponse;
+    wrapper.getComponent(CardGrid).vm.$emit("edit-player", player(1));
+    await flushPromises();
+
+    sheet.vm.$emit("linkUser", { id: "id-1", user: nico });
+    await flushPromises();
+    expect(PlayerApiService.linkPlayer).toHaveBeenCalledWith("id-1", "u1");
+    expect(card().username).toBe("nico");
+    expect(sheet.props("player")).toEqual(linked);
+
+    sheet.vm.$emit("unlinkUser", { id: "id-1" });
+    await flushPromises();
+    expect(card().is_registered).toBe(false);
+  });
+
+  it("si no se puede vincular muestra el motivo en la hoja", async () => {
+    const { wrapper } = await mountView(1);
+    vi.spyOn(PlayerApiService, "linkPlayer").mockRejectedValue(new Error("Ya tenés un jugador"));
+
+    wrapper.getComponent(EditPlayerSheet).vm.$emit("linkUser", { id: "id-1", user: nico });
+    await flushPromises();
+
+    expect(wrapper.getComponent(EditPlayerSheet).props()).toMatchObject({ errorMessage: "Ya tenés un jugador", linking: false });
+  });
+});
