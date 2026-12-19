@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { oidcConfig, OidcConfigError } from "./auth";
+import { oidcConfig, OidcConfigError, logout } from "./auth";
 
 const KEYS = [
   "VITE_OIDC_CLIENT_ID",
@@ -65,5 +65,28 @@ describe("oidcConfig", () => {
     } catch (e) {
       expect((e as OidcConfigError).missing).toEqual(KEYS.filter((k) => k !== "VITE_OIDC_CLIENT_ID"));
     }
+  });
+});
+
+describe("logout", () => {
+  afterEach(() => {
+    delete window.__ENV__;
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("borra los tokens y el usuario persistido de localStorage", async () => {
+    window.__ENV__ = { ...FULL };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    localStorage.setItem("access_token", "at");
+    localStorage.setItem("refresh_token", "rt");
+    localStorage.setItem("user", JSON.stringify({ name: "Ana Pérez", email: "ana@example.com" }));
+
+    await logout();
+
+    expect(localStorage.getItem("user")).toBeNull();
+    expect(localStorage.getItem("access_token")).toBeNull();
+    expect(localStorage.getItem("refresh_token")).toBeNull();
   });
 });

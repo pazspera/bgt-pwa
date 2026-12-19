@@ -203,6 +203,7 @@ export async function logout(refreshTokenToRevoke: string | null = localStorage.
   localStorage.removeItem('refresh_token');
   localStorage.removeItem('token_expiry');
   localStorage.removeItem('id_token');
+  localStorage.removeItem('user');
   clearSavedCollection();
 
   // Logout nativo de Authelia (destruye la sesión SSO)
