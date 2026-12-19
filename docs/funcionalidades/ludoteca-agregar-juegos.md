@@ -161,16 +161,19 @@ el error ("Falló la conexión con el servidor"). Se borra `HEALTH_SUCCESS` de `
 
 ## 7. PWA y Android
 
-- **Hoy la PWA está apagada**: `vite.config.ts` tiene `VitePWA({ disable: true })`, y el manifiesto solo tiene
-  `favicon.ico`. Sin íconos PNG de 192 y 512 px, Chrome de Android no ofrece instalarla bien. Se trata en un PR
-  aparte, antes o en paralelo (ver etapas): íconos (también `maskable`), `display: standalone`, `start_url`,
-  `theme_color` y el service worker.
-- **Imágenes en caché**: con el service worker encendido, conviene guardar las miniaturas para no bajarlas cada vez
-  (Workbox, `CacheFirst` para `https://cf.geekdo-images.com`, como mucho 300 imágenes y 30 días). El service worker
-  hace esos pedidos con `fetch`, así que la política de contenido del sitio (en `edge`) tiene que permitir ese
-  dominio en `connect-src`. Hoy solo lo permite en `img-src`, que alcanza para mostrar imágenes sin service worker.
-- **Sin conexión**: la ludoteca ya cargada se sigue viendo. El buscador avisa que necesita conexión
-  (`navigator.onLine` y los eventos `online`/`offline`).
+- **PWA encendida (etapa 5, 0.0.26)**: manifiesto y service worker salen de `vite.config.ts` (vite-plugin-pwa). Los íconos
+  están en `public/icons`; `logo.svg` es el dado del favicon redibujado en vectores.
+- **Versión nueva**: la app avisa "Hay una versión nueva" con un botón (`AppUpdateNotice.vue`). No se recarga sola, para no
+  perder una carga a medias.
+- **Imágenes en caché**: `CacheFirst` para `https://cf.geekdo-images.com`, como mucho 300 imágenes y 30 días. BGG no manda
+  CORS: son respuestas opacas y Chrome cuenta unos 6 o 7 MB de cuota por cada una, aunque pesen 5 KB. Si falta lugar, se borra
+  esa caché. La política de contenido de `edge` tiene que permitir el dominio en `connect-src` **antes** de desplegar: si no,
+  las tapas dejan de verse.
+- **Sin conexión**: se ve la última ludoteca cargada, con su fecha (`savedCollection.ts`). Es lo único de la API que se guarda,
+  va con su usuario y se borra al cerrar sesión. Con el token vencido y sin llegar al servidor, el router deja pasar. El
+  buscador avisa que necesita conexión.
+- **Para apagar la PWA** hay que publicar una versión con `selfDestroying: true`: con solo sacar el plugin, los celulares
+  siguen con la versión que tienen guardada.
 - **Botón atrás**: la hoja del buscador y el diálogo de confirmación se cierran con atrás (Vuetify lo hace cuando
   el componente está ligado al historial; verificar en el celular).
 - **Teclado**: con el teclado abierto, la lista de resultados tiene que seguir visible (la hoja usa el alto visible de

@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router"
 import BoardGamesView from "@/views/BoardGames/BoardGamesView.vue";
 import CallbackView from "@/views/Callback/CallbackView.vue";
 import { useAuthStore } from "@/stores/AuthStore";
+import { getValidToken } from "@/utils/apiClient";
 
 export const routes: RouteRecordRaw[] = [
   {
@@ -72,13 +73,26 @@ const router = createRouter({
   routes,
 });
 
+// Cuánto espera la navegación a que se renueve el token antes de seguir como sin conexión.
+const REFRESH_TIMEOUT_MS = 5000;
+
 // Sin sesión: a la página de inicio (Entrar / Crear cuenta), recordando a dónde iba para volver después del login.
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   if (to.meta.public) return true;
 
   const authStore = useAuthStore();
 
   if (authStore.isAuthenticated) return true;
+
+  // Token vencido: se renueva acá. Si no se llega al servidor pasa igual, para ver la ludoteca guardada (los datos de la
+  // API siguen pidiendo un token válido); si Authelia lo rechaza, hay que volver a entrar.
+  if (authStore.refreshToken) {
+    const outcome = await Promise.race([
+      getValidToken().then(() => "ok", (err) => err instanceof TypeError || !navigator.onLine ? "offline" : "rejected"),
+      new Promise((resolve) => setTimeout(resolve, REFRESH_TIMEOUT_MS, "offline")),
+    ]);
+    if (outcome !== "rejected") return true;
+  }
 
   sessionStorage.setItem('redirect_after_login', to.fullPath);
   return { name: "Welcome" };

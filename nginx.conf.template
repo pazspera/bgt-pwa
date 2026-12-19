@@ -9,6 +9,22 @@ server {
         add_header Cache-Control "no-store";
     }
 
+    # PWA: el navegador tiene que volver a preguntar por estos dos en cada visita, o no se entera de las versiones nuevas.
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+    location = /sw.js {
+        try_files $uri =404;
+        add_header Cache-Control "no-cache";
+    }
+
+    # nginx no conoce la extensión .webmanifest
+    location = /manifest.webmanifest {
+        try_files $uri =404;
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache";
+    }
+
     # Callback OAuth2 - debe ir al frontend SPA
     location /callback {
         try_files $uri /index.html;

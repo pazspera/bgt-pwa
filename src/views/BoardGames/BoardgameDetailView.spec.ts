@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createMemoryHistory, RouterView } from "vue-router";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
@@ -70,6 +70,11 @@ const catanDetail = {
   created_at: "2025-11-01T12:00:00Z",
   updated_at: "2025-11-01T12:00:00Z",
 };
+
+// Vuetify deja animaciones pendientes: si jsdom se cierra antes de que corran, vitest falla con "reading '_location'".
+afterAll(async () => {
+  for (let i = 0; i < 3; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+});
 
 describe("BoardgameDetailView", () => {
   beforeEach(() => {

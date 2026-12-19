@@ -1,4 +1,4 @@
-import { describe, it, afterEach, vi, expect } from "vitest";
+import { describe, it, beforeEach, afterEach, vi, expect } from "vitest";
 import * as CollectionApiService from "@/api/collectionApiService";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
 import { mockCollectionsListResponse, mockCollectionsEmptyListResponse, mockCollectionsNoCollectionResponse } from "@/mocks/data/collectionsApi";
@@ -150,5 +150,58 @@ describe("fetchCollections", ()=> {
 
     expect(collection.value).toEqual(mockCollectionsListResponse.games);
     expect(loading.value).toBe(false);
+  });
+});
+
+describe("fetchCollections sin conexión", () => {
+  const networkError = () => new Error("Error", { cause: new TypeError("Failed to fetch") });
+
+  beforeEach(() => {
+    localStorage.setItem("id_token", `h.${btoa(JSON.stringify({ sub: "ana" }))}.f`);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it("muestra la última ludoteca cargada y, al volver, la de la API", async () => {
+    const getCollections = vi.spyOn(CollectionApiService, "getCollections").mockResolvedValueOnce(mockCollectionsListResponse);
+    await useCollectionsApi().fetchCollections();
+
+    const { collection, offlineSince, loading, errorFetchCollections, fetchCollections } = useCollectionsApi();
+    getCollections.mockRejectedValueOnce(networkError());
+    await fetchCollections();
+
+    expect(collection.value).toEqual(mockCollectionsListResponse.games);
+    expect(offlineSince.value).not.toBeNull();
+    expect(errorFetchCollections.value).toBeNull();
+    expect(loading.value).toBe(false);
+
+    getCollections.mockResolvedValueOnce(mockCollectionsEmptyListResponse);
+    await fetchCollections();
+
+    expect(collection.value).toEqual([]);
+    expect(offlineSince.value).toBeNull();
+  });
+
+  it("sin copia guardada muestra el error", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockRejectedValueOnce(networkError());
+    const { offlineSince, errorFetchCollections, fetchCollections } = useCollectionsApi();
+    await fetchCollections();
+
+    expect(offlineSince.value).toBeNull();
+    expect(errorFetchCollections.value).toBe("Error");
+  });
+
+  it("un error de la API no se tapa con la copia", async () => {
+    const getCollections = vi.spyOn(CollectionApiService, "getCollections").mockResolvedValueOnce(mockCollectionsListResponse);
+    const { offlineSince, errorFetchCollections, fetchCollections } = useCollectionsApi();
+    await fetchCollections();
+    getCollections.mockRejectedValueOnce(new Error("500", { cause: new Error("500") }));
+    await fetchCollections();
+
+    expect(offlineSince.value).toBeNull();
+    expect(errorFetchCollections.value).toBe("500");
   });
 });

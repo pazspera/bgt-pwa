@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeMount, ref, computed, watch, type Ref } from "vue";
+import { onBeforeMount, onBeforeUnmount, ref, computed, watch, type Ref } from "vue";
 import { useCollectionsApi } from '@/composables/useCollectionsApi';
 import CardGrid from '@/components/organisms/CardGrid.vue';
 import LoadingRow from '@/components/molecules/LoadingRow.vue';
@@ -16,6 +16,7 @@ import { GENERAL_UI_TEXT } from "@/constants/generalText";
 import { BUTTONS_TEXT } from "@/constants/buttonsText";
 import { COLLECTION_STATUS } from "@/constants/ui_feedback/collection";
 import { useDocumentTitle } from "@/composables/useDocumentTitle";
+import { formatDate } from "@/utils/formatters";
 import { DOCUMENT_TITLES } from "@/constants/documentTitles";
 
 defineOptions({ name: "BoardGamesView" });
@@ -26,7 +27,7 @@ const isAddGameDialogOpen: Ref<boolean> = ref(false);
 const selectedBoardgame: Ref<CollectionsApiResponse | null> = ref(null);
 const isSearchSheetOpen: Ref<boolean> = ref(false);
 
-const { collection, collectionId, totalBoardgames, loading: loadingList, errorFetchCollections, fetchCollections } = useCollectionsApi();
+const { collection, collectionId, totalBoardgames, loading: loadingList, errorFetchCollections, offlineSince, fetchCollections } = useCollectionsApi();
 const { isSnackbarVisible, message, color, timeout, hide, success, error } = useAppSnackbar();
 
 const existingBoardgameIds = computed(() => collection.value.map((game) => game.id));
@@ -68,6 +69,13 @@ watch(isSearchSheetOpen, (open) => {
   }
 });
 
+// Se está viendo la copia guardada: al volver la conexión se actualiza.
+const refreshIfOffline = () => {
+  if (offlineSince.value) refreshCollection();
+}
+window.addEventListener("online", refreshIfOffline);
+onBeforeUnmount(() => window.removeEventListener("online", refreshIfOffline));
+
 onBeforeMount(async () => {
   // Aviso que dejó otra vista (por ejemplo, al quitar un juego desde su detalle).
   const flashMessage = takeFlashMessage();
@@ -100,6 +108,31 @@ onBeforeMount(async () => {
     <v-row v-if="errorFetchCollections">
       <v-col>
         <v-alert color="error" :title="GENERAL_UI_TEXT.ALERT_ERROR" :text="errorFetchCollections"></v-alert>
+      </v-col>
+    </v-row>
+
+    <!-- no connection: what's shown is the copy saved on this device -->
+    <v-row v-if="offlineSince">
+      <v-col>
+        <v-alert
+          type="info"
+          variant="tonal"
+          icon="fas fa-clock"
+          :text="COLLECTION_STATUS.OFFLINE_COPY(formatDate(offlineSince))"
+          data-testid="offline-copy"
+        >
+          <!-- the network can come back before the server is reachable (VPN) -->
+          <template v-slot:append>
+            <AppButton
+              variant="text"
+              density="default"
+              :label="BUTTONS_TEXT.RETRY"
+              :loading="loadingList"
+              data-testid="offline-retry"
+              @click="refreshCollection"
+            />
+          </template>
+        </v-alert>
       </v-col>
     </v-row>
 

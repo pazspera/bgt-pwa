@@ -8,23 +8,59 @@ import { copyFileSync } from "fs";
 export default defineConfig({
   plugins: [
     vue(),
+    // Para apagar la PWA no alcanza con sacar el plugin: los celulares conservan el service worker instalado. Hay que
+    // publicar una versión con selfDestroying: true.
     VitePWA({
-      registerType: 'autoUpdate',
-      disable: true,
-      includeAssets: ['favicon.ico', 'vite.svg'],
+      // 'prompt': la versión nueva espera a que el usuario la acepte (AppUpdateNotice.vue). Con 'autoUpdate' la página se
+      // recarga sola y se pierde lo que estuviera cargando.
+      registerType: 'prompt',
+      injectRegister: false,
       manifest: {
-        name: 'BGT PWA',
+        id: '/',
+        name: 'Board Game Tracker',
         short_name: 'BGT',
-        description: 'Board games tracker migrated to Vite PWA',
+        description: 'Llevá el registro de tu ludoteca, tus jugadores y tus partidas.',
+        lang: 'es',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
         theme_color: '#9A67BD',
+        background_color: '#242E28',
         icons: [
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,ico,svg,png,woff,woff2}'],
+        // config.js cambia entre dev y prod con la misma imagen: nunca en el precache (ver abajo).
+        globIgnores: ['config.js', 'mockServiceWorker.js'],
+        // Desde la primera visita guarda las miniaturas, sin esperar a otra carga.
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/config\.js$/, /^\/VERSION$/],
+        runtimeCaching: [
           {
-            src: '/favicon.ico',
-            sizes: '64x64 32x32 24x24 16x16',
-            type: 'image/x-icon'
-          }
-        ]
-      }
+            // Siempre la del servidor; la copia es para abrir la app sin conexión.
+            urlPattern: ({ sameOrigin, url }) => sameOrigin && url.pathname === '/config.js',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'bgt-config', networkTimeoutSeconds: 3 },
+          },
+          {
+            // Miniaturas de los juegos. BGG no manda CORS: las respuestas son opacas (status 0). edge tiene que permitir
+            // este dominio en connect-src (local-dev-stack, nginx_csp_bgt).
+            urlPattern: /^https:\/\/cf\.geekdo-images\.com\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'bgt-miniaturas',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true },
+            },
+          },
+        ],
+      },
     }),
     {
       name: "copy-version",
