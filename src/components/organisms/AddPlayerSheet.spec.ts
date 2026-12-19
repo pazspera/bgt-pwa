@@ -6,6 +6,7 @@ import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 import { VBottomSheet, VContainer, VTextField, VBtn, VSheet, VAlert } from "vuetify/components";
 import AddPlayerSheet from "./AddPlayerSheet.vue";
 import * as UserApiService from "@/api/userApiService";
+import { USER_SEARCH_TEXT } from "@/constants/ui_text/UserSearchResults";
 import { AddPlayerSheetText } from "@/constants/ui_text/AddPlayerSheet";
  
 const vuetify = createVuetifyForTest({ VBottomSheet, VContainer, VTextField, VBtn, VSheet, VAlert });
@@ -303,6 +304,22 @@ describe("Usuarios de BGT", ()=> {
 
     expect(rows()[0].attributes("disabled")).toBeDefined();
     expect(rows()[1].attributes("disabled")).toBeUndefined();
+  });
+
+  it("no ofrece la cuenta propia", async ()=> {
+    const { rows } = await search("prueba", { currentUserId: "u1" });
+
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].text()).toContain("@ana");
+  });
+
+  it("si solo coincide la cuenta propia, dice que no hay resultados", async ()=> {
+    vi.spyOn(UserApiService, "searchUsers").mockResolvedValue([nico]);
+    const wrapper = mountAddPlayerSheet({ props: { currentUserId: "u1" } });
+    await setTextInputValue(wrapper, "input-player-name", "nico");
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(wrapper.get('[data-testid="user-search-results"]').text()).toBe(USER_SEARCH_TEXT.NO_RESULTS);
   });
 
   it("si la búsqueda falla se puede agregar igual, sin cuenta", async ()=> {

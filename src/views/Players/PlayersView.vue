@@ -6,6 +6,7 @@ import EditPlayerSheet from "@/components/organisms/EditPlayerSheet.vue";
 import { usePlayersApi } from "@/composables/usePlayersApi";
 import * as PlayerApiService from "@/api/playerApiService";
 import type { UserSearchResult } from "../../types/domain/userApi";
+import { useAuthStore } from "@/stores/AuthStore";
 import { usePlayerApi } from "@/composables/usePlayerApi";
 import CardGrid from "@/components/organisms/CardGrid.vue";
 import type { CreatePlayerRequest, PlayerApiResponse, UpdatePlayerRequest } from "../../types/domain/playerApi";
@@ -80,6 +81,11 @@ const confirmDelete = async () => {
 
 const handlePlayerAdded = async (newPlayer: CreatePlayerRequest)=> {
   errorText.value = "";
+  if(isSelf(newPlayer)) {
+    errorText.value = PLAYER_STATUS.ERROR.CREATE_SELF;
+    return;
+  }
+
   // El nombre de un usuario de BGT va tal cual está en su cuenta.
   const formattedName = newPlayer.user_id ? newPlayer.name : capitalize(newPlayer.name);
   const playerNameExists = doesPlayerExist(formattedName);
@@ -135,6 +141,14 @@ const handlePlayerUpdated = async (updatedPlayer: { id: string, name: UpdatePlay
 
 const linkedUserIds = computed(() => players.value.flatMap(p => p.user_id ? [p.user_id] : []));
 const linking = ref(false);
+const authStore = useAuthStore();
+
+// La cuenta propia, elegida o escrita como "@usuario" (la API también acepta esa forma).
+const isSelf = ({ name, user_id }: CreatePlayerRequest) => {
+  const me = authStore.user;
+  if (!me) return false;
+  return user_id ? user_id === me.id : name.trim().toLowerCase() === `@${me.username}`.toLowerCase();
+}
 
 // Vincular y desvincular dejan la hoja abierta, que muestra cómo quedó. Sin aviso: en el celular la taparía.
 const changeLink = async (id: string, action: () => Promise<PlayerApiResponse>) => {
@@ -313,6 +327,7 @@ const goToPage = (page: number) => {
       v-model="isSheetVisible"
       :errorMessage="errorText"
       :linkedUserIds="linkedUserIds"
+      :currentUserId="authStore.user?.id"
       :saving="loadingList"
       @playerAdded="handlePlayerAdded"
     />

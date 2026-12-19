@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
+import { createPinia, setActivePinia } from "pinia";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 import { VContainer, VRow, VCol, VAlert, VBtn, VProgressCircular, VPagination, VSnackbar, VDialog, VCard, VSpacer } from "vuetify/components";
 import * as PlayerApiService from "@/api/playerApiService";
@@ -9,6 +10,7 @@ import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import AddPlayerSheet from "@/components/organisms/AddPlayerSheet.vue";
 import EditPlayerSheet from "@/components/organisms/EditPlayerSheet.vue";
 import { routes } from "@/router";
+import { useAuthStore } from "@/stores/AuthStore";
 import { PLAYER_STATUS, CONFIRM_DELETE_PLAYER } from "@/constants/ui_feedback/players";
 import type { PlayerApiResponse } from "@/types/domain/playerApi";
 import PlayersView from "./PlayersView.vue";
@@ -49,6 +51,11 @@ const mountView = async (total: number, path = "/jugadores") => {
   const pagination = () => wrapper.findComponent(VPagination);
   return { wrapper, router, names, pagination };
 };
+
+beforeEach(() => {
+  localStorage.clear();
+  setActivePinia(createPinia());
+});
 
 describe("PlayersView: paginación", () => {
   afterEach(() => {
@@ -160,6 +167,20 @@ describe("PlayersView: usuarios de BGT", () => {
 
     expect(create).toHaveBeenCalledWith({ name: "Nico DJ", user_id: "u1" });
     expect(wrapper.getComponent(AddPlayerSheet).props("linkedUserIds")).toEqual(["u1"]);
+  });
+
+  it.each([{ name: "Nico DJ", user_id: "u1" }, { name: "@Nico" }])("no deja agregarse a uno mismo: %o", async (request) => {
+    const { wrapper } = await mountView(1);
+    useAuthStore().setUser({ ...nico, email: "" });
+    const create = vi.spyOn(PlayerApiService, "createPlayer").mockResolvedValue(player(2));
+    await flushPromises();
+
+    expect(wrapper.getComponent(AddPlayerSheet).props("currentUserId")).toBe("u1");
+    wrapper.getComponent(AddPlayerSheet).vm.$emit("playerAdded", request);
+    await flushPromises();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(wrapper.getComponent(AddPlayerSheet).props("errorMessage")).toBe(PLAYER_STATUS.ERROR.CREATE_SELF);
   });
 
   it("si ya hay un jugador con ese nombre, sugiere vincularlo y no crea otro", async () => {

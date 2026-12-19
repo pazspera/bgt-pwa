@@ -24,7 +24,8 @@ export default defineConfig({
         start_url: '/',
         scope: '/',
         display: 'standalone',
-        theme_color: '#9A67BD',
+        // Mismo verde que las barras de la app (surface del tema oscuro, NEUTRAL_800 en main.ts).
+        theme_color: '#36453D',
         background_color: '#242E28',
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
