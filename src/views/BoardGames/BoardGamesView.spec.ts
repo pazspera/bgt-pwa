@@ -85,6 +85,40 @@ describe("BoardGamesView", () => {
     expect(wrapper.findAll('[data-testid="boardgame-thumbnail"]').length).toBeGreaterThan(0);
   });
 
+  it("buscar filtra la ludoteca sin volver a pedirla, y limpiar la muestra entera", async () => {
+    const getCollections = vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue(mockCollectionsListResponse);
+    const wrapper = mountView();
+    await flushPromises();
+    const input = wrapper.get('[data-testid="collection-search-input"] input');
+    const cards = () => wrapper.findAll('[data-testid="boardgame-card"]');
+
+    await input.setValue("carca");
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0].text()).toContain("Carcassonne");
+
+    await input.setValue("ikki");
+    expect(cards()).toHaveLength(0);
+    expect(wrapper.get('[data-testid="collection-no-results"]').text()).toContain("ikki");
+    expect(wrapper.find('[data-testid="empty-collection"]').exists()).toBe(false);
+
+    // el botón de limpiar de Vuetify manda null
+    await wrapper.getComponent('[data-testid="collection-search-input"]').findComponent(VTextField).vm.$emit("update:modelValue", null);
+    expect(cards()).toHaveLength(2);
+    expect(getCollections).toHaveBeenCalledOnce();
+  });
+
+  it("al agregar un juego se limpia la búsqueda", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue(mockCollectionsListResponse);
+    const wrapper = mountView();
+    await flushPromises();
+    await wrapper.get('[data-testid="collection-search-input"] input').setValue("carca");
+
+    wrapper.getComponent(AddBoardgameSheet).vm.$emit("added", { id: "ikki", name: "Ikki" } as BoardgameSearchResult);
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="boardgame-card"]')).toHaveLength(2);
+  });
+
   it("error real de la API: muestra el aviso de error", async () => {
     vi.spyOn(CollectionApiService, "getCollections").mockRejectedValue(new Error("Error 500: No se pudo obtener la ludoteca"));
 

@@ -14,6 +14,8 @@ import DisplayTitle from "@/components/atoms/typography/DisplayTitle.vue";
 import AppButton from "@/components/atoms/buttons/AppButton.vue";
 import { GENERAL_UI_TEXT } from "@/constants/generalText";
 import { BUTTONS_TEXT } from "@/constants/buttonsText";
+import { COLLECTION_SEARCH_TEXT } from "@/constants/ui_text/CollectionSearch";
+import { matchesSearch } from "@/utils/searchText";
 import { COLLECTION_STATUS } from "@/constants/ui_feedback/collection";
 import { useDocumentTitle } from "@/composables/useDocumentTitle";
 import { formatDate } from "@/utils/formatters";
@@ -32,6 +34,10 @@ const { isSnackbarVisible, message, color, timeout, hide, success, error } = use
 
 const existingBoardgameIds = computed(() => collection.value.map((game) => game.id));
 
+// La ludoteca viene entera: se filtra acá, sin pedir nada a la API (anda también sin conexión).
+const search: Ref<string> = ref("");
+const filteredCollection = computed(() => collection.value.filter((game) => matchesSearch(game.name, search.value)));
+
 const handleAddGame = (boardgame: CollectionsApiResponse) => {
   selectedBoardgame.value = boardgame;
   isAddGameDialogOpen.value = true;
@@ -48,6 +54,8 @@ const handleSaveError = (message: string) => {
 const handleBoardgameAdded = (game: BoardgameSearchResult) => {
   success(COLLECTION_STATUS.BOARDGAME_ADDED(game.name));
   needsRefresh.value = true;
+  // Con la búsqueda puesta, el juego nuevo podría no verse.
+  search.value = "";
   // El alta terminó con la hoja ya cerrada: no va a haber otro cierre que actualice.
   if (!isSearchSheetOpen.value) {
     refreshCollection();
@@ -99,10 +107,27 @@ onBeforeMount(async () => {
           :label="BUTTONS_TEXT.ADD_BOARDGAME"
           data-testid="btn-open-boardgame-search"
         />
-        <br/>
-        <br/>
       </v-col>
     </v-row>
+
+    <!-- stays in view while scrolling. No autofocus: it would open the keyboard on mobile -->
+    <div v-if="collection.length > 0" class="collection-search">
+      <v-text-field
+        :model-value="search"
+        @update:model-value="search = $event ?? ''"
+        @keydown.enter="($event.target as HTMLInputElement).blur()"
+        :label="COLLECTION_SEARCH_TEXT.LABEL"
+        type="search"
+        inputmode="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        variant="outlined"
+        prepend-inner-icon="fas fa-magnifying-glass"
+        clearable
+        hide-details
+        data-testid="collection-search-input"
+      ></v-text-field>
+    </div>
 
     <!-- error fetching the boardgames list; the games already loaded stay visible below -->
     <v-row v-if="errorFetchCollections">
@@ -137,11 +162,15 @@ onBeforeMount(async () => {
     </v-row>
 
     <CardGrid
-      v-if="collection.length > 0"
-      :data="collection"
+      v-if="filteredCollection.length > 0"
+      :data="filteredCollection"
       type="boardgame"
       @add-game="handleAddGame"
     ></CardGrid>
+
+    <p v-else-if="collection.length > 0" role="status" class="my-6" data-testid="collection-no-results">
+      {{ COLLECTION_SEARCH_TEXT.NO_RESULTS(search.trim()) }}
+    </p>
 
     <!-- loading (first load: a refresh keeps the cards on screen) -->
     <LoadingRow v-else-if="loadingList" />
@@ -176,4 +205,19 @@ onBeforeMount(async () => {
   </v-container>
 </template>
 
-<style scoped></style>
+<style scoped>
+.collection-search {
+  position: sticky;
+  top: var(--v-layout-top, 0px);
+  z-index: 2;
+  margin-top: 8px;
+  padding: 8px 0;
+  background: rgb(var(--v-theme-background));
+}
+
+@media (min-width: 600px) {
+  .collection-search {
+    max-width: 400px;
+  }
+}
+</style>
