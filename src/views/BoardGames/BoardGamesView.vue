@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { onBeforeMount, onBeforeUnmount, ref, computed, watch, type Ref } from "vue";
+import { useRouter } from "vue-router";
+import { faDice } from "@fortawesome/free-solid-svg-icons";
 import { useCollectionsApi } from '@/composables/useCollectionsApi';
 import CardGrid from '@/components/organisms/CardGrid.vue';
 import LoadingRow from '@/components/molecules/LoadingRow.vue';
 import GameDialog from '@/components/organisms/GameDialog.vue';
 import AddBoardgameSheet from '@/components/organisms/AddBoardgameSheet.vue';
+import GamePickerSheet from '@/components/organisms/GamePickerSheet.vue';
 import EmptyCollection from '@/components/organisms/EmptyCollection.vue';
 import { CollectionsApiResponse, BoardgameSearchResult } from '../../types/domain/collectionsApi';
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
@@ -27,6 +30,8 @@ useDocumentTitle(DOCUMENT_TITLES.BOARDGAMES);
 
 const isAddGameDialogOpen: Ref<boolean> = ref(false);
 const selectedBoardgame: Ref<CollectionsApiResponse | null> = ref(null);
+const router = useRouter();
+const isPickerOpen: Ref<boolean> = ref(false);
 const isSearchSheetOpen: Ref<boolean> = ref(false);
 
 const { collection, collectionId, totalBoardgames, loading: loadingList, errorFetchCollections, offlineSince, fetchCollections } = useCollectionsApi();
@@ -41,6 +46,10 @@ const filteredCollection = computed(() => collection.value.filter((game) => matc
 const handleAddGame = (boardgame: CollectionsApiResponse) => {
   selectedBoardgame.value = boardgame;
   isAddGameDialogOpen.value = true;
+}
+
+const showDetail = ({ id }: CollectionsApiResponse) => {
+  router.push({ name: "BoardgameDetail", params: { id } });
 }
 
 const handleSaveSuccess = (message: string) => {
@@ -99,14 +108,26 @@ onBeforeMount(async () => {
     <v-row>
       <v-col>
         <DisplayTitle>Ludoteca</DisplayTitle>
-        <AppButton
-          @click="isSearchSheetOpen = true"
-          color="primary"
-          variant="elevated"
-          density="default"
-          :label="BUTTONS_TEXT.ADD_BOARDGAME"
-          data-testid="btn-open-boardgame-search"
-        />
+        <div class="collection-actions">
+          <AppButton
+            @click="isSearchSheetOpen = true"
+            color="primary"
+            variant="elevated"
+            density="default"
+            :label="BUTTONS_TEXT.ADD_BOARDGAME"
+            data-testid="btn-open-boardgame-search"
+          />
+          <AppButton
+            v-if="collection.length > 0"
+            @click="isPickerOpen = true"
+            color="primary"
+            variant="outlined"
+            density="default"
+            :icon="faDice"
+            :label="BUTTONS_TEXT.PICK_GAME"
+            data-testid="btn-open-picker"
+          />
+        </div>
       </v-col>
     </v-row>
 
@@ -196,6 +217,14 @@ onBeforeMount(async () => {
       @error="handleSaveError"
     />
 
+    <!-- la ludoteca entera, aunque haya una búsqueda puesta -->
+    <GamePickerSheet
+      v-model="isPickerOpen"
+      :games="collection"
+      @add-game="handleAddGame"
+      @detail="showDetail"
+    />
+
     <AddBoardgameSheet
       v-model="isSearchSheetOpen"
       :existing-boardgame-ids="existingBoardgameIds"
@@ -206,6 +235,12 @@ onBeforeMount(async () => {
 </template>
 
 <style scoped>
+.collection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .collection-search {
   position: sticky;
   top: var(--v-layout-top, 0px);
