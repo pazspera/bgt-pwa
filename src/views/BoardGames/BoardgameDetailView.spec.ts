@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import { createRouter, createMemoryHistory } from "vue-router";
+import { createRouter, createMemoryHistory, RouterView } from "vue-router";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 import {
   VContainer, VRow, VCol, VAlert, VBtn, VSnackbar, VProgressCircular,
@@ -26,13 +26,18 @@ const vuetify = createVuetifyForTest({
 });
 
 const mountDetailView = async (id = "catan-id") => {
-  const router = createRouter({ history: createMemoryHistory(), routes });
+  // La ludoteca no se dibuja: se prueba en su propio spec.
+  const testRoutes = routes.map((route) =>
+    route.name === "BoardGames" ? { path: route.path, name: route.name, component: { template: "<div />" } } : route);
+  const router = createRouter({ history: createMemoryHistory(), routes: testRoutes });
   await router.push(`/ludoteca/${id}`);
 
-  const wrapper = mount(BoardgameDetailView, {
+  // Dentro de un router-view: si no, onBeforeRouteLeave no se registra.
+  const wrapper = mount({ components: { RouterView }, template: "<RouterView />" }, {
     global: {
       plugins: [vuetify, router],
       stubs: {
+        RouterView: false,
         AppSnackbar: true,
         AddGameDialog: true,
         // En jsdom el contenido del diálogo se teletransporta: se dibuja en el lugar.
@@ -251,6 +256,22 @@ describe("BoardgameDetailView", () => {
     expect(removeSpy).toHaveBeenCalledExactlyOnceWith("ludoteca-id", "catan-id");
     expect(router.currentRoute.value.name).toBe("BoardGames");
     expect(takeFlashMessage()).toBe(COLLECTION_STATUS.BOARDGAME_REMOVED("Catan"));
+  });
+
+  it("atrás con la confirmación abierta cierra el diálogo y se queda en el detalle", async () => {
+    vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
+
+    const { wrapper, router } = await mountDetailView();
+    await flushPromises();
+    await wrapper.get('[data-testid="btn-remove-boardgame"]').trigger("click");
+    await router.push("/");
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe("BoardgameDetail");
+    expect(wrapper.find('[data-testid="btn-confirm-remove"]').exists()).toBe(false);
+
+    await router.push("/");
+    expect(router.currentRoute.value.name).toBe("BoardGames");
   });
 
   it("si quitar falla muestra el error y se queda en el detalle", async () => {

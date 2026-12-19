@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeMount, ref, watch, type Ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useBoardgameDetail } from "@/composables/useBoardgameDetail";
 import { useCollectionsApi } from "@/composables/useCollectionsApi";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
@@ -53,6 +53,16 @@ watch(() => route.params.id, (id) => {
   isAddGameDialogOpen.value = false;
   isRemoveDialogOpen.value = false;
   if (id) fetchDetail();
+});
+
+// Con un diálogo abierto, atrás lo cierra y se queda en el detalle (el manejo de Vuetify no alcanza:
+// sale igual). Las rutas públicas pasan siempre: ahí manda la app cuando se pierde el acceso.
+onBeforeRouteLeave((to) => {
+  if (to.meta.public || (!isAddGameDialogOpen.value && !isRemoveDialogOpen.value)) return true;
+
+  isAddGameDialogOpen.value = false;
+  isRemoveDialogOpen.value = false;
+  return false;
 });
 
 // Vuelve a la ludoteca sin sumar otra entrada al historial. Si no se llegó desde ahí (link
