@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { useBreakpoints } from '@vueuse/core';
 import NavigationLink from '@/components/atoms/typography/NavigationLink.vue';
+import NotificationBell from '@/components/molecules/NotificationBell.vue';
 import UserMenu from '@/components/molecules/UserMenu.vue';
 import Logo from '@/components/atoms/Logo.vue';
 import { NAVIGATION_TEXT } from '@/constants/navigationText';
@@ -53,7 +54,8 @@ defineExpose({ drawer });
             </NavigationLink>
           </div>
 
-          <div :class="{ 'ml-5': isDesktop && !compact }">
+          <div class="d-flex align-center" :class="{ 'ml-5': isDesktop && !compact }">
+            <NotificationBell :compact="compact" />
             <UserMenu />
           </div>
 

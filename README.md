@@ -5,6 +5,8 @@ BGT se instala desde el navegador, sin tienda de aplicaciones. Una vez instalada
 
 **Antes de instalar**, abrí la app (en el lab: `https://bgt.lonqui.local`, desde la red del lab o WireGuard) y fijate que cargue **sin advertencia de certificado**. Si aparece la advertencia, aunque la aceptes el navegador no deja instalarla: primero hay que importar la CA del lab, [`docs/bgt-local-ca.crt`](docs/bgt-local-ca.crt).
 
+Desde el celular, la campana de arriba ofrece instalarla (también el menú de la cuenta). Si no aparece, a mano:
+
 ### Android (Chrome)
 1. Abrí la app en Chrome y tocá el menú **⋮**.
 2. Tocá **Instalar app** (o **Agregar a la pantalla principal** → **Instalar**).
