@@ -9,6 +9,7 @@ import { onMounted, watch } from "vue";
 import { useServerTime } from "@/composables/useServerTime";
 import { useCheckDbHealth } from "@/composables/useCheckDbHealth";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
+import { useThemeColor } from "@/composables/useThemeColor";
 import { refreshUser } from "@/utils/refreshUser";
 
 defineOptions({ name: "App" });
@@ -17,6 +18,8 @@ const { width } = useWindowSize();
 // Páginas públicas (inicio, sin acceso, callback): sin menú ni navegación.
 const route = useRoute();
 const router = useRouter();
+
+useThemeColor();
 
 const { timeOffset } = useServerTime();
 const { checkHealth, statusMessage } = useCheckDbHealth();

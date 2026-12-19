@@ -16,6 +16,8 @@ const props = withDefaults(defineProps<{
   errorMessage?: string,
   // Usuarios de BGT que ya están vinculados a un jugador de la lista.
   linkedUserIds?: string[],
+  // La cuenta propia: no se ofrece como jugador.
+  currentUserId?: string,
   saving?: boolean,
 }>(), { linkedUserIds: () => [] })
 defineOptions({ name: "AddPlayerSheet" });
@@ -45,6 +47,9 @@ const {
 // El mismo campo sirve para el nombre y para buscar entre los usuarios de BGT ("@" adelante es opcional).
 const { results, status, errorMessage: searchError, setQuery } = useUserSearch();
 watch(playerNameValue, (name) => setQuery((name ?? "").trim().replace(/^@/, "")));
+
+const otherUsers = computed(() => results.value.filter(user => user.id !== props.currentUserId));
+const searchStatus = computed(() => status.value === "success" && !otherUsers.value.length ? "no_results" : status.value);
 
 // Al abrir, siempre vacío: si el alta anterior salió bien, el padre cierra la hoja sin pasar por closeSheet.
 watch(() => props.modelValue, (open) => {
@@ -94,8 +99,8 @@ defineExpose({
           ></v-text-field>
           <UserSearchResults
             class="mt-2"
-            :status="status"
-            :results="results"
+            :status="searchStatus"
+            :results="otherUsers"
             :error-message="searchError"
             :linked-user-ids="linkedUserIds"
             :disabled="saving"
