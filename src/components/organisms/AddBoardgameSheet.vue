@@ -6,6 +6,7 @@ import { VTextField } from "vuetify/components";
 import SubsectionTitle from "@/components/atoms/typography/SubsectionTitle.vue";
 import BoardgameSearchResult from "@/components/molecules/BoardgameSearchResult.vue";
 import LoadingRow from "@/components/molecules/LoadingRow.vue";
+import { useSheetBackButton } from "@/composables/useSheetBackButton";
 import { useBoardgameSearch } from "@/composables/useBoardgameSearch";
 import * as CollectionApiService from "@/api/collectionApiService";
 import { AddBoardgameSheetText } from "@/constants/ui_text/AddBoardgameSheet";
@@ -68,30 +69,14 @@ const close = () => {
   emit("update:modelValue", false);
 };
 
-// El botón atrás de Android: v-bottom-sheet no se liga al historial, así que al abrir se empuja
-// una entrada y atrás la consume cerrando la hoja (en vez de cerrar la app).
-let closedByPopState = false;
-
-const handlePopState = () => {
-  closedByPopState = true;
-  close();
-};
+useSheetBackButton(() => props.modelValue, close);
 
 watch(() => props.modelValue, (open) => {
-  if (open) {
-    closedByPopState = false;
-    setQuery("");
-    addError.value = null;
-    window.history.pushState({ boardgameSearchSheet: true }, "");
-    window.addEventListener("popstate", handlePopState);
-    nextTick(() => searchField.value?.focus?.());
-  } else {
-    window.removeEventListener("popstate", handlePopState);
-    if (!closedByPopState) {
-      // Saca la entrada que se empujó al abrir (su popstate llega sin listener).
-      window.history.back();
-    }
-  }
+  if (!open) return;
+
+  setQuery("");
+  addError.value = null;
+  nextTick(() => searchField.value?.focus?.());
 });
 </script>
 

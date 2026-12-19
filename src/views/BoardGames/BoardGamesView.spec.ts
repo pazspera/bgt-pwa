@@ -29,6 +29,7 @@ import * as CollectionApiService from "@/api/collectionApiService";
 import { mockCollectionsListResponse, mockCollectionsNoCollectionResponse } from "@/mocks/data/collectionsApi";
 import BoardGamesView from "./BoardGamesView.vue";
 import AddBoardgameSheet from "@/components/organisms/AddBoardgameSheet.vue";
+import GamePickerSheet from "@/components/organisms/GamePickerSheet.vue";
 import CardGrid from "@/components/organisms/CardGrid.vue";
 import GameDialog from "@/components/organisms/GameDialog.vue";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
@@ -105,6 +106,23 @@ describe("BoardGamesView", () => {
     await wrapper.getComponent('[data-testid="collection-search-input"]').findComponent(VTextField).vm.$emit("update:modelValue", null);
     expect(cards()).toHaveLength(2);
     expect(getCollections).toHaveBeenCalledOnce();
+  });
+
+  it("¿Qué jugamos? sortea entre toda la ludoteca, aunque haya una búsqueda, y abre la partida del que salió", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue(mockCollectionsListResponse);
+    const wrapper = mountView();
+    expect(wrapper.find('[data-testid="btn-open-picker"]').exists()).toBe(false);
+    await flushPromises();
+    await wrapper.get('[data-testid="collection-search-input"] input').setValue("carca");
+
+    await wrapper.get('[data-testid="btn-open-picker"]').trigger("click");
+    const picker = wrapper.getComponent(GamePickerSheet);
+    expect(picker.props()).toMatchObject({ modelValue: true, games: mockCollectionsListResponse.games });
+
+    const game = mockCollectionsListResponse.games![1];
+    picker.vm.$emit("add-game", game);
+    await nextTick();
+    expect(wrapper.getComponent(GameDialog).props()).toMatchObject({ modelValue: true, boardgame: game });
   });
 
   it("al agregar un juego se limpia la búsqueda", async () => {

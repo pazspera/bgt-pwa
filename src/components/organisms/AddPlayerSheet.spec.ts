@@ -1,5 +1,5 @@
 import { it, describe, expect, beforeEach, afterEach, vi } from "vitest";
-import { createWrapperError, mount } from "@vue/test-utils";
+import { createWrapperError, mount, enableAutoUnmount } from "@vue/test-utils";
 import { setTextInputValue } from "@/tests/utils/form-helpers";
 import { nextTick } from "vue";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
@@ -67,6 +67,9 @@ const setupAddPlayerSheetTest = ()=> {
   const bottomSheetWrapper = wrapper.find('[data-testid="bottom-sheet"]')
   return { wrapper, playerNameInput, nativeInput, btnAdd, btnCancel, errorMessage, bottomSheetWrapper };
 }
+
+// Sin desmontar, la búsqueda que dejó pendiente un test (300 ms) se dispara en el siguiente si la máquina va lenta.
+enableAutoUnmount(afterEach);
 
 describe("Rendering", ()=> {
   let wrapper;
