@@ -52,17 +52,17 @@ const emit = defineEmits<{
     </div>
 
     <div class="ps-2 pt-3 pb-2 boardgame-card-info">
-      <div class="mb-1">
+      <div v-if="boardgame.min_players != null && boardgame.max_players != null" class="mb-1" data-testid="boardgame-players">
         <FontAwesomeIcon :icon="faUserGroup" class="me-1" />
         <CardInfo>{{ BOARDGAME_CARD_TEXT.MIN_MAX_PLAYERS(boardgame.min_players, boardgame.max_players) }}</CardInfo>
       </div>
-      <div class="playtime-item">
+      <div v-if="boardgame.playing_time != null" class="playtime-item" data-testid="boardgame-playtime">
         <FontAwesomeIcon :icon="faClock" class="me-1" />
         <CardInfo>{{ BOARDGAME_CARD_TEXT.PLAYING_TIME(boardgame.playing_time) }}</CardInfo>
       </div>
     </div>
 
-    <div class="ps-2 pb-3">
+    <div v-if="boardgame.complexity != null" class="ps-2 pb-3" data-testid="boardgame-complexity">
       <v-chip>
         <CardInfo>{{ getBoardgameComplexity(boardgame.complexity) }}</CardInfo>
       </v-chip>

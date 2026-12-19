@@ -24,6 +24,8 @@ defineOptions({ name: "AddBoardgameSheet" });
 const emit = defineEmits<{
   "update:modelValue": [value: boolean];
   added: [game: SearchResultGame];
+  // El alta falló con la hoja ya cerrada: el error no se puede mostrar acá.
+  "add-failed": [message: string];
 }>();
 
 const { query, results, status, errorMessage, trimmedQuery, setQuery } = useBoardgameSearch();
@@ -31,7 +33,7 @@ const { query, results, status, errorMessage, trimmedQuery, setQuery } = useBoar
 // Juegos agregados durante esta sesión: quedan marcados "En tu ludoteca" aunque la ludoteca
 // se refresque recién al cerrar la hoja.
 const addedIds = ref<Set<string>>(new Set());
-const addingId = ref<string | null>(null);
+const addingIds = ref<Set<string>>(new Set());
 const addError = ref<string | null>(null);
 
 const searchField = ref<InstanceType<typeof VTextField> | null>(null);
@@ -42,18 +44,23 @@ const isInCollection = (game: SearchResultGame) =>
 const noResultsMessage = computed(() => AddBoardgameSheetText.states.noResults(trimmedQuery.value));
 
 const handleAdd = async (game: SearchResultGame) => {
-  if (addingId.value) return;
+  if (addingIds.value.has(game.id)) return;
 
-  addingId.value = game.id;
+  addingIds.value.add(game.id);
   addError.value = null;
   try {
     await CollectionApiService.addBoardgameToPrimary(game.id);
     addedIds.value = new Set([...addedIds.value, game.id]);
     emit("added", game);
   } catch (err) {
-    addError.value = err?.message || COLLECTION_STATUS.BOARDGAME_ADD_ERROR(game.name);
+    const message = err?.message || COLLECTION_STATUS.BOARDGAME_ADD_ERROR(game.name);
+    if (props.modelValue) {
+      addError.value = message;
+    } else {
+      emit("add-failed", message);
+    }
   } finally {
-    addingId.value = null;
+    addingIds.value.delete(game.id);
   }
 };
 
@@ -160,7 +167,7 @@ watch(() => props.modelValue, (open) => {
               :key="game.id"
               :game="game"
               :in-collection="isInCollection(game)"
-              :adding="addingId === game.id"
+              :adding="addingIds.has(game.id)"
               @add="handleAdd"
             />
           </div>
@@ -171,8 +178,8 @@ watch(() => props.modelValue, (open) => {
 </template>
 
 <style scoped>
-/* Casi pantalla completa en el celular. Alto visible (dvh, no vh): con el teclado abierto la
-   lista de resultados sigue a la vista. */
+/* Casi pantalla completa en el celular. El teclado achica dvh en Chrome de Android gracias a
+   interactive-widget=resizes-content (meta viewport de index.html): la lista sigue a la vista. */
 .search-sheet {
   height: 85dvh;
   display: flex;

@@ -173,4 +173,37 @@ describe("AddBoardgameSheet", () => {
 
     expect(wrapper.emitted("update:modelValue")).toEqual([[false]]);
   });
+
+  it("deja agregar un segundo juego mientras el primero se está guardando", async () => {
+    vi.spyOn(BoardgameApiService, "searchBoardgames").mockResolvedValue([
+      catan,
+      { ...catan, id: "carcassonne-id", name: "Carcassonne" },
+    ]);
+    const addSpy = vi.spyOn(CollectionApiService, "addBoardgameToPrimary").mockImplementation(() => new Promise(() => {}));
+    const wrapper = mountSheet();
+
+    await buscar(wrapper, "ca");
+    const buttons = wrapper.findAll('[data-testid="btn-add-boardgame"]');
+    await buttons[0].trigger("click");
+    await buttons[1].trigger("click");
+
+    expect(addSpy.mock.calls).toEqual([[catan.id], ["carcassonne-id"]]);
+  });
+
+  it("si el alta falla con la hoja ya cerrada emite 'add-failed'", async () => {
+    vi.spyOn(BoardgameApiService, "searchBoardgames").mockResolvedValue([catan]);
+    let fail: (err: Error) => void = () => {};
+    vi.spyOn(CollectionApiService, "addBoardgameToPrimary").mockImplementation(
+      () => new Promise((_, reject) => { fail = reject; }),
+    );
+    const wrapper = mountSheet();
+
+    await buscar(wrapper, "catan");
+    await wrapper.get('[data-testid="btn-add-boardgame"]').trigger("click");
+    await wrapper.setProps({ modelValue: false });
+    fail(new Error("Error 500"));
+    await flushPromises();
+
+    expect(wrapper.emitted("add-failed")).toEqual([["Error 500"]]);
+  });
 });

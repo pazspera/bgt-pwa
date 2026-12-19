@@ -135,4 +135,20 @@ describe("fetchCollections", ()=> {
     expect(collection.value).toEqual([]);
     expect(totalBoardgames.value).toBe(0);
   });
-})
+
+  it("con dos pedidos a la vez vale el último aunque el primero responda después", async () => {
+    let resolveFirst: (value: typeof mockCollectionsListResponse) => void = () => {};
+    vi.spyOn(CollectionApiService, "getCollections")
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockResolvedValueOnce(mockCollectionsListResponse);
+    const { collection, loading, fetchCollections } = useCollectionsApi();
+
+    const first = fetchCollections();
+    await fetchCollections();
+    resolveFirst({ games: [] });
+    await first;
+
+    expect(collection.value).toEqual(mockCollectionsListResponse.games);
+    expect(loading.value).toBe(false);
+  });
+});

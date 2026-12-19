@@ -141,4 +141,51 @@ describe("useBoardgameSearch", () => {
     window.dispatchEvent(new Event("online"));
     expect(isOnline.value).toBe(true);
   });
+
+  it("borrar el campo (clearable emite null) vuelve a idle", async () => {
+    vi.spyOn(BoardgameApiService, "searchBoardgames").mockResolvedValue([game("1", "Catan")]);
+    const { query, results, status, setQuery } = useBoardgameSearch();
+
+    setQuery("catan");
+    await vi.advanceTimersByTimeAsync(300);
+    setQuery(null);
+
+    expect(query.value).toBe("");
+    expect(results.value).toEqual([]);
+    expect(status.value).toBe("idle");
+  });
+
+  it("al cambiar el texto deja de mostrar el resultado anterior y cancela lo pendiente", async () => {
+    const spy = vi.spyOn(BoardgameApiService, "searchBoardgames")
+      .mockResolvedValueOnce([])
+      .mockImplementationOnce(() => new Promise(() => {}));
+    const { status, setQuery } = useBoardgameSearch();
+
+    setQuery("zzz");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(status.value).toBe("no_results");
+
+    setQuery("cata");
+    expect(status.value).toBe("loading");
+    await vi.advanceTimersByTimeAsync(300);
+    setQuery("catan");
+    expect(spy.mock.calls[1][1].aborted).toBe(true);
+  });
+
+  it("al volver la conexión repite la búsqueda pendiente", async () => {
+    setNavigatorOnline(false);
+    const spy = vi.spyOn(BoardgameApiService, "searchBoardgames").mockResolvedValue([game("1", "Catan")]);
+    const { status, setQuery } = useBoardgameSearch();
+
+    setQuery("catan");
+    await vi.advanceTimersByTimeAsync(300);
+    expect(status.value).toBe("offline");
+
+    setNavigatorOnline(true);
+    window.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(spy.mock.calls.map(([name]) => name)).toContain("catan");
+    expect(status.value).toBe("success");
+  });
 });

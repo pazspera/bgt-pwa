@@ -14,19 +14,12 @@ const props = defineProps<{
   type: "player" | "boardgame" | "game",
 }>();
 
-function getItemId(item: GridItem): string {
-  if ("bgg_id" in item) return item.id;
-  if ("boardgame_id" in item) return item.boardgame_id;
-  if ("notes" in item) return item.id;
-  return "";
-}
-
 function isPlayer(item: GridItem): item is PlayerApiResponse {
   return props.type === "player" && "is_registered" in item;
 }
 
 function isBoardgame(item: GridItem): item is CollectionsApiResponse {
-  return props.type === "boardgame" && "bgg_id" in item;
+  return props.type === "boardgame";
 }
 
 function isGame(item: GridItem): item is GameApiResponse {
@@ -52,7 +45,7 @@ onBeforeMount(()=> {
     <v-row>
       <v-col
         v-for="item in data"
-        :key="getItemId(item)"
+        :key="item.id"
         cols="12"
         sm="6"
         lg="4"

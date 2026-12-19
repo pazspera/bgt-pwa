@@ -25,7 +25,7 @@ const isAddGameDialogOpen: Ref<boolean> = ref(false);
 const selectedBoardgame: Ref<CollectionsApiResponse | null> = ref(null);
 const isSearchSheetOpen: Ref<boolean> = ref(false);
 
-const { collection, totalBoardgames, loading: loadingList, errorFetchCollections, fetchCollections } = useCollectionsApi();
+const { collection, collectionId, totalBoardgames, loading: loadingList, errorFetchCollections, fetchCollections } = useCollectionsApi();
 const { isSnackbarVisible, message, color, timeout, hide, success, error } = useAppSnackbar();
 
 const existingBoardgameIds = computed(() => collection.value.map((game) => game.id));
@@ -45,12 +45,25 @@ const handleSaveError = (message: string) => {
 
 const handleBoardgameAdded = (game: BoardgameSearchResult) => {
   success(COLLECTION_STATUS.BOARDGAME_ADDED(game.name));
+  needsRefresh.value = true;
+  // El alta terminó con la hoja ya cerrada: no va a haber otro cierre que actualice.
+  if (!isSearchSheetOpen.value) {
+    refreshCollection();
+  }
 }
 
-// Al cerrar el buscador la ludoteca se actualiza (puede tener juegos nuevos).
+// Hay juegos agregados que la ludoteca en pantalla todavía no muestra.
+const needsRefresh: Ref<boolean> = ref(false);
+
+const refreshCollection = () => {
+  needsRefresh.value = false;
+  fetchCollections();
+}
+
+// Al cerrar el buscador la ludoteca se actualiza, solo si se agregó algo o si el último pedido falló.
 watch(isSearchSheetOpen, (open) => {
-  if (!open) {
-    fetchCollections();
+  if (!open && (needsRefresh.value || errorFetchCollections.value)) {
+    refreshCollection();
   }
 });
 
@@ -78,25 +91,25 @@ onBeforeMount(async () => {
       </v-col>
     </v-row>
 
-    <!-- error on the boardgames list initial fetch -->
+    <!-- error fetching the boardgames list; the games already loaded stay visible below -->
     <v-row v-if="errorFetchCollections">
       <v-col>
         <v-alert color="error" :title="GENERAL_UI_TEXT.ALERT_ERROR" :text="errorFetchCollections"></v-alert>
       </v-col>
     </v-row>
 
-    <!-- loading -->
-    <LoadingRow v-else-if="loadingList" />
-
     <CardGrid
-      v-else-if="collection && collection.length > 0"
+      v-if="collection.length > 0"
       :data="collection"
       type="boardgame"
       @add-game="handleAddGame"
     ></CardGrid>
 
+    <!-- loading (first load: a refresh keeps the cards on screen) -->
+    <LoadingRow v-else-if="loadingList" />
+
     <!-- no boardgames to show -->
-    <EmptyCollection v-else />
+    <EmptyCollection v-else-if="!errorFetchCollections" />
 
     <!-- snackbar for saved game -->
     <AppSnackbar
@@ -111,6 +124,7 @@ onBeforeMount(async () => {
       v-if="selectedBoardgame"
       v-model="isAddGameDialogOpen"
       :boardgame="selectedBoardgame"
+      :collection-id="collectionId"
       @success="handleSaveSuccess"
       @error="handleSaveError"
     />
@@ -119,6 +133,7 @@ onBeforeMount(async () => {
       v-model="isSearchSheetOpen"
       :existing-boardgame-ids="existingBoardgameIds"
       @added="handleBoardgameAdded"
+      @add-failed="handleSaveError"
     />
   </v-container>
 </template>

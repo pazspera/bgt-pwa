@@ -10,20 +10,27 @@ export function useCollectionsApi() {
   const loading: Ref<boolean> = ref(false);
   const errorFetchCollections: Ref<string | null> = ref(null);
 
+  // Si hay dos pedidos a la vez, solo vale el último: una respuesta vieja no pisa a la nueva.
+  let lastRequest = 0;
+
   const fetchCollections = async () => {
+    const request = ++lastRequest;
     loading.value = true;
     errorFetchCollections.value = null;
 
     try {
       const fetchedCollection: CollectionsListResponse = await CollectionApiService.getCollections();
+      if (request !== lastRequest) return;
+
       const games = fetchedCollection.games ?? [];
       collectionId.value = fetchedCollection.id ?? null;
       totalBoardgames.value = games.length;
       collection.value = games;
     } catch (err) {
+      if (request !== lastRequest) return;
       errorFetchCollections.value = err.message;
     } finally { 
-      loading.value = false;
+      if (request === lastRequest) loading.value = false;
     }
   };
 

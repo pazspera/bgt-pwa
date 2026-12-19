@@ -18,6 +18,9 @@ const emit = defineEmits(['close']);
     the button is clicked. There was an issue where,
     even though snackbarVisible's logic was correct,
     the component wasn't closing 
+
+    close-on-back="false": un aviso no debe frenar la navegación. Si no, Vuetify aborta
+    el "atrás" y vue-router retrocede una página de más.
   -->
   <v-snackbar 
     v-if="visible && message"
@@ -25,6 +28,7 @@ const emit = defineEmits(['close']);
     :color="color"
     location="bottom center"
     :timeout="timeout"
+    :close-on-back="false"
     @update:model-value="emit('close')"
   >
 

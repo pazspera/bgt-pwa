@@ -34,13 +34,14 @@ export function useBoardgameSearch() {
   };
 
   const runSearch = async (name: string) => {
+    // Cancela la búsqueda anterior: su respuesta, si llega tarde, se descarta.
+    cancelPending();
+
     if (!isOnline.value) {
       status.value = "offline";
       return;
     }
 
-    // Cancela la búsqueda anterior: su respuesta, si llega tarde, se descarta.
-    currentController?.abort();
     const controller = new AbortController();
     currentController = controller;
 
@@ -67,19 +68,21 @@ export function useBoardgameSearch() {
     }
   };
 
-  const setQuery = (value: string) => {
-    query.value = value;
-    clearDebounce();
+  // El botón de borrar de v-text-field (clearable) emite null.
+  const setQuery = (value: string | null) => {
+    query.value = value ?? "";
+    // Lo que haya en curso es de un texto anterior: no debe mostrarse como respuesta de este.
+    cancelPending();
 
-    const name = value.trim();
+    const name = trimmedQuery.value;
     if ([...name].length < MIN_CHARS) {
-      cancelPending();
       results.value = [];
       errorMessage.value = null;
       status.value = "idle";
       return;
     }
 
+    status.value = isOnline.value ? "loading" : "offline";
     debounceTimer = setTimeout(() => {
       runSearch(name);
     }, DEBOUNCE_MS);
@@ -87,6 +90,10 @@ export function useBoardgameSearch() {
 
   const handleConnectivityChange = () => {
     isOnline.value = navigator.onLine;
+    // Volvió la conexión: se busca lo que había quedado pendiente.
+    if (isOnline.value && status.value === "offline") {
+      runSearch(trimmedQuery.value);
+    }
   };
 
   window.addEventListener("online", handleConnectivityChange);

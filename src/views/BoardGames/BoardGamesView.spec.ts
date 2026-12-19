@@ -17,7 +17,7 @@ globalThis.visualViewport = {
   dispatchEvent: (_event: Event) => true
 };
 
-import { mount, flushPromises } from "@vue/test-utils";
+import { mount, shallowMount, flushPromises } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 import {
@@ -29,6 +29,8 @@ import * as CollectionApiService from "@/api/collectionApiService";
 import { mockCollectionsListResponse, mockCollectionsNoCollectionResponse } from "@/mocks/data/collectionsApi";
 import BoardGamesView from "./BoardGamesView.vue";
 import AddBoardgameSheet from "@/components/organisms/AddBoardgameSheet.vue";
+import CardGrid from "@/components/organisms/CardGrid.vue";
+import AddGameDialog from "@/components/organisms/AddGameDialog.vue";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import { GENERAL_UI_TEXT } from "@/constants/generalText";
 import { BUTTONS_TEXT } from "@/constants/buttonsText";
@@ -120,5 +122,78 @@ describe("BoardGamesView", () => {
     await nextTick();
 
     expect(wrapper.findComponent(AppSnackbar).props("message")).toContain("Catan se agregó a tu ludoteca");
+  });
+
+  const catan: BoardgameSearchResult = {
+    id: "catan-id", name: "Catan", is_expansion: false, created_at: "", updated_at: "",
+  };
+
+  it("cerrar el buscador sin agregar nada no vuelve a pedir la ludoteca", async () => {
+    const spy = vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue(mockCollectionsListResponse);
+    const wrapper = mountView();
+    await flushPromises();
+
+    const sheet = wrapper.findComponent(AddBoardgameSheet);
+    sheet.vm.$emit("update:modelValue", true);
+    await nextTick();
+    sheet.vm.$emit("update:modelValue", false);
+    await flushPromises();
+
+    expect(spy).toHaveBeenCalledOnce();
+  });
+
+  it("si la actualización falla, las tarjetas ya cargadas siguen a la vista", async () => {
+    const spy = vi.spyOn(CollectionApiService, "getCollections")
+      .mockResolvedValueOnce(mockCollectionsListResponse)
+      .mockRejectedValueOnce(new Error("sin red"));
+    const wrapper = mountView();
+    await flushPromises();
+
+    const sheet = wrapper.findComponent(AddBoardgameSheet);
+    sheet.vm.$emit("update:modelValue", true);
+    await nextTick();
+    sheet.vm.$emit("added", catan);
+    expect(spy).toHaveBeenCalledOnce();
+    sheet.vm.$emit("update:modelValue", false);
+    await flushPromises();
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain("sin red");
+    expect(wrapper.findAll('[data-testid="boardgame-card"]')).toHaveLength(2);
+  });
+
+  it("si el alta termina con el buscador cerrado, actualiza la ludoteca", async () => {
+    const spy = vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue(mockCollectionsNoCollectionResponse);
+    const wrapper = mountView();
+    await flushPromises();
+
+    wrapper.findComponent(AddBoardgameSheet).vm.$emit("added", catan);
+    await flushPromises();
+
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("un juego con datos incompletos se muestra, sin 'undefined'", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue({ id: "ludoteca-id", games: [catan] });
+    const wrapper = mountView();
+    await flushPromises();
+
+    const card = wrapper.get('[data-testid="boardgame-card"]');
+    expect(card.text()).toContain("Catan");
+    expect(card.text()).not.toContain("undefined");
+    expect(card.find('[data-testid="boardgame-complexity"]').exists()).toBe(false);
+  });
+
+  it("le pasa al diálogo de partida el id de la ludoteca del usuario", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue({ id: "ludoteca-id", games: [catan] });
+    const wrapper = shallowMount(BoardGamesView, {
+      global: { plugins: [vuetify], renderStubDefaultSlot: true },
+    });
+    await flushPromises();
+
+    wrapper.findComponent(CardGrid).vm.$emit("add-game", catan);
+    await nextTick();
+
+    expect(wrapper.findComponent(AddGameDialog).props("collectionId")).toBe("ludoteca-id");
   });
 });

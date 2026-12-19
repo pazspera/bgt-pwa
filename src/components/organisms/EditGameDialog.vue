@@ -19,6 +19,8 @@ import AppButton from '@/components/atoms/buttons/AppButton.vue';
 const props =  defineProps<{
   modelValue: boolean,
   boardgame: CollectionsApiResponse | null,
+  // Ludoteca a la que pertenece la partida.
+  collectionId: string | null,
 }>();
 defineOptions({ name: "EditGameDialog" });
 
@@ -54,8 +56,8 @@ const validationSchema = () => {
           is_winner: boolean().required(),
           is_registered: boolean().default(false),
         }))
-        .min(minPlayer, AddGameDialogText.validationErrors.playersMin(props.boardgame.min_players))
-        .max(maxPlayer, AddGameDialogText.validationErrors.playersMax(props.boardgame.max_players))
+        .min(minPlayer, AddGameDialogText.validationErrors.playersMin(minPlayer))
+        .max(maxPlayer, AddGameDialogText.validationErrors.playersMax(maxPlayer))
       ,
       winner: object({
         player_id: string().required(),
@@ -208,9 +210,7 @@ const onSubmit = handleSubmit(async (values) => {
 
 const payload: CreateGameRequest = {
   boardgame_id: props.boardgame.id,
-  // NO ENTIENDO DONDE ESTÁ LA COLLECTION_ID
-  // está hardcodeado en GamesView
-  collection_id: 'b6acc73a-6b7a-4c67-937a-e1a6169f173f',
+  collection_id: props.collectionId,
   player_group_id: null,
   start_date: formatLocalISODate(values.date),
   end_date: formatLocalISODate(new Date(values.date.getTime() + 3600000)),
