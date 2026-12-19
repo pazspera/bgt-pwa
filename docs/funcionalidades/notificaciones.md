@@ -4,11 +4,21 @@ Una campana en la barra de arriba, al lado del avatar, con una sola lista para t
 
 | Etapa | Estado | Qué |
 |---|---|---|
-| 1 | implementada (0.0.36) | La campana, la lista y el aviso de instalar la app |
+| 1 | implementada (0.0.36) | La campana, la lista y los avisos que genera la app |
 | 2 | cuando haya una notificación real | Las que manda la API |
 | 3 | más adelante | Push: avisar con la app cerrada. Pide permiso; en iPhone, solo con la app instalada |
 
-## Etapa 1: instalar la app
+## Etapa 1: avisos de la app
+
+| Aviso | Cuándo aparece | Cuándo se va |
+|---|---|---|
+| Sin conexión (0.0.37) | En Ludoteca, si se ve la copia guardada | Al volver la conexión o salir de Ludoteca |
+| Versión nueva (0.0.37) | Al descargarse una versión nueva | Al actualizar, o al cerrar la app del todo y volver a abrirla |
+| Instalar la app | Ver abajo | Al instalarla o con **Ahora no** |
+
+Leer un aviso apaga el punto, pero no lo saca de la lista. En las páginas sin barra (inicio, sin acceso) no hay campana.
+
+### Instalar la app
 
 La genera la app, no la API: solo el navegador sabe si se puede instalar o si ya está instalada. Es **por dispositivo**, así
 que le sirve también a quien ya tenía cuenta y cambia de teléfono.

@@ -163,7 +163,7 @@ el error ("Falló la conexión con el servidor"). Se borra `HEALTH_SUCCESS` de `
 
 - **PWA encendida (etapa 5, 0.0.26)**: manifiesto y service worker salen de `vite.config.ts` (vite-plugin-pwa). Los íconos
   están en `public/icons`; `logo.svg` es el dado del favicon redibujado en vectores.
-- **Versión nueva**: la app avisa "Hay una versión nueva" con un botón (`AppUpdateNotice.vue`). No se recarga sola, para no
+- **Versión nueva**: la app avisa "Hay una versión nueva" en la campana de arriba, con un botón (`useAppUpdate.ts`). No se recarga sola, para no
   perder una carga a medias.
 - **Imágenes en caché**: `CacheFirst` para `https://cf.geekdo-images.com`, como mucho 300 imágenes y 30 días. BGG no manda
   CORS: son respuestas opacas y Chrome cuenta unos 6 o 7 MB de cuota por cada una, aunque pesen 5 KB. Si falta lugar, se borra

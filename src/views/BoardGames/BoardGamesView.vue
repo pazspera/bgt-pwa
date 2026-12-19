@@ -12,6 +12,7 @@ import EmptyCollection from '@/components/organisms/EmptyCollection.vue';
 import { CollectionsApiResponse, BoardgameSearchResult } from '../../types/domain/collectionsApi';
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
+import { useOfflineCopy } from "@/composables/useOfflineCopy";
 import { takeFlashMessage } from "@/composables/useFlashMessage";
 import DisplayTitle from "@/components/atoms/typography/DisplayTitle.vue";
 import AppButton from "@/components/atoms/buttons/AppButton.vue";
@@ -21,7 +22,6 @@ import { COLLECTION_SEARCH_TEXT } from "@/constants/ui_text/CollectionSearch";
 import { matchesSearch } from "@/utils/searchText";
 import { COLLECTION_STATUS } from "@/constants/ui_feedback/collection";
 import { useDocumentTitle } from "@/composables/useDocumentTitle";
-import { formatDate } from "@/utils/formatters";
 import { DOCUMENT_TITLES } from "@/constants/documentTitles";
 
 defineOptions({ name: "BoardGamesView" });
@@ -76,7 +76,7 @@ const needsRefresh: Ref<boolean> = ref(false);
 
 const refreshCollection = () => {
   needsRefresh.value = false;
-  fetchCollections();
+  return fetchCollections();
 }
 
 // Al cerrar el buscador la ludoteca se actualiza, solo si se agregó algo o si el último pedido falló.
@@ -92,6 +92,13 @@ const refreshIfOffline = () => {
 }
 window.addEventListener("online", refreshIfOffline);
 onBeforeUnmount(() => window.removeEventListener("online", refreshIfOffline));
+
+// El aviso sale en la campana de arriba.
+const offlineCopy = useOfflineCopy();
+watch(offlineSince, (savedAt) => {
+  offlineCopy.value = savedAt ? { savedAt, retry: refreshCollection } : null;
+});
+onBeforeUnmount(() => { offlineCopy.value = null; });
 
 onBeforeMount(async () => {
   // Aviso que dejó otra vista (por ejemplo, al quitar un juego desde su detalle).
@@ -154,31 +161,6 @@ onBeforeMount(async () => {
     <v-row v-if="errorFetchCollections">
       <v-col>
         <v-alert color="error" :title="GENERAL_UI_TEXT.ALERT_ERROR" :text="errorFetchCollections"></v-alert>
-      </v-col>
-    </v-row>
-
-    <!-- no connection: what's shown is the copy saved on this device -->
-    <v-row v-if="offlineSince">
-      <v-col>
-        <v-alert
-          type="info"
-          variant="tonal"
-          icon="fas fa-clock"
-          :text="COLLECTION_STATUS.OFFLINE_COPY(formatDate(offlineSince))"
-          data-testid="offline-copy"
-        >
-          <!-- the network can come back before the server is reachable (VPN) -->
-          <template v-slot:append>
-            <AppButton
-              variant="text"
-              density="default"
-              :label="BUTTONS_TEXT.RETRY"
-              :loading="loadingList"
-              data-testid="offline-retry"
-              @click="refreshCollection"
-            />
-          </template>
-        </v-alert>
       </v-col>
     </v-row>
 

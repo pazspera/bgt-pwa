@@ -11,7 +11,7 @@ export default defineConfig({
     // Para apagar la PWA no alcanza con sacar el plugin: los celulares conservan el service worker instalado. Hay que
     // publicar una versión con selfDestroying: true.
     VitePWA({
-      // 'prompt': la versión nueva espera a que el usuario la acepte (AppUpdateNotice.vue). Con 'autoUpdate' la página se
+      // 'prompt': la versión nueva espera a que el usuario la acepte (aviso en la campana, useAppUpdate.ts). Con 'autoUpdate' la página se
       // recarga sola y se pierde lo que estuviera cargando.
       registerType: 'prompt',
       injectRegister: false,

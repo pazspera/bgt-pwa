@@ -6,6 +6,18 @@ export const NOTIFICATIONS_TEXT = {
   EMPTY: "No tenés notificaciones",
 }
 
+export const OFFLINE_TEXT = {
+  TITLE: "Sin conexión",
+  TEXT: (date: string) => `Lo que ves es tu ludoteca al ${date}.`,
+  RETRY: "Reintentar",
+}
+
+export const UPDATE_TEXT = {
+  TITLE: "Hay una versión nueva",
+  TEXT: "Al actualizar, la app se recarga: guardá antes lo que estés cargando.",
+  UPDATE: "Actualizar",
+}
+
 export const INSTALL_TEXT = {
   TITLE: "Instalá BGT en tu celular",
   TEXT: "Queda con su propio ícono y se abre a pantalla completa, como cualquier app.",

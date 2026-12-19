@@ -4,11 +4,11 @@ import NavBar from "@/components/organisms/NavBar.vue";
 import { useWindowSize } from "@vueuse/core";
 import { useRoute, useRouter } from "vue-router";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
-import AppUpdateNotice from "@/components/molecules/AppUpdateNotice.vue";
 import { onMounted, watch } from "vue";
 import { useServerTime } from "@/composables/useServerTime";
 import { useCheckDbHealth } from "@/composables/useCheckDbHealth";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
+import { registerAppUpdates } from "@/composables/useAppUpdate";
 import { useThemeColor } from "@/composables/useThemeColor";
 import { refreshUser } from "@/utils/refreshUser";
 
@@ -20,6 +20,7 @@ const route = useRoute();
 const router = useRouter();
 
 useThemeColor();
+registerAppUpdates();
 
 const { timeOffset } = useServerTime();
 const { checkHealth, statusMessage } = useCheckDbHealth();
@@ -57,7 +58,6 @@ watch(timeOffset, (newVal)=> {
           :timeout="timeout"
           @close="hide()"
         />
-        <AppUpdateNotice />
       </v-container>
     </v-main>
     <v-footer app v-if="width <= 768 && !route.meta.bare" height="72">
