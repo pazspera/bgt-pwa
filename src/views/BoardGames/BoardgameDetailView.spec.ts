@@ -1,52 +1,47 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import { createPinia, setActivePinia } from "pinia";
 import { createRouter, createMemoryHistory } from "vue-router";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 import {
   VContainer, VRow, VCol, VAlert, VBtn, VSnackbar, VProgressCircular,
   VCard, VCardTitle, VCardSubtitle, VCardActions, VChip,
   VBottomSheet, VSheet, VTextField, VDialog,
-  VIcon, VDivider, VProgressLinear,
+  VIcon, VDivider, VProgressLinear, VSpacer,
 } from "vuetify/components";
 import * as BoardgameApiService from "@/api/boardgameApiService";
 import * as CollectionApiService from "@/api/collectionApiService";
+import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
+import LoadingRow from "@/components/molecules/LoadingRow.vue";
+import AddGameDialog from "@/components/organisms/AddGameDialog.vue";
+import { takeFlashMessage } from "@/composables/useFlashMessage";
+// Las rutas reales: un nombre de ruta que no existe tiene que hacer fallar el test.
+import { routes } from "@/router";
 import BoardgameDetailView from "./BoardgameDetailView.vue";
-import { useAppSnackbar } from "@/composables/useAppSnackbar";
-import { GENERAL_UI_TEXT } from "@/constants/generalText";
-import { BUTTONS_TEXT } from "@/constants/buttonsText";
 import { COLLECTION_STATUS } from "@/constants/ui_feedback/collection";
-import { BOARDGAME_DETAIL_TEXT } from "@/constants/ui_text/BoardgameDetail";
-import type { BoardgameDetailResponse } from "@/types/domain/collectionsApi";
 
 const vuetify = createVuetifyForTest({
   VContainer, VRow, VCol, VAlert, VBtn, VSnackbar, VProgressCircular,
   VCard, VCardTitle, VCardSubtitle, VCardActions, VChip,
-  VBottomSheet, VSheet, VTextField, VDialog, VIcon, VDivider, VProgressLinear,
+  VBottomSheet, VSheet, VTextField, VDialog, VIcon, VDivider, VProgressLinear, VSpacer,
 });
 
-const mountDetailView = (id = "catan-id") => {
-  const router = createRouter({
-    history: createMemoryHistory(),
-    routes: [
-      { path: "/ludoteca/:id", name: "BoardgameDetail", component: { template: "<div />" } },
-      { path: "/", name: "BoardGames", component: { template: "<div />" } },
-      { path: "/agregar-partida/:boardgameId", name: "AddGame", component: { template: "<div />" } },
-    ],
-  });
-  router.push(`/ludoteca/${id}`);
+const mountDetailView = async (id = "catan-id") => {
+  const router = createRouter({ history: createMemoryHistory(), routes });
+  await router.push(`/ludoteca/${id}`);
 
-  return mount(BoardgameDetailView, {
+  const wrapper = mount(BoardgameDetailView, {
     global: {
       plugins: [vuetify, router],
       stubs: {
-        "v-bottom-sheet": true,
-        "v-dialog": true,
-        "router-link": true,
-        "router-view": true,
+        AppSnackbar: true,
+        AddGameDialog: true,
+        // En jsdom el contenido del diálogo se teletransporta: se dibuja en el lugar.
+        "v-dialog": { props: ["modelValue"], template: `<div v-if="modelValue"><slot /></div>` },
+        VDialog: { props: ["modelValue"], template: `<div v-if="modelValue"><slot /></div>` },
       },
     },
   });
+  return { wrapper, router };
 };
 
 const catanDetail = {
@@ -55,8 +50,8 @@ const catanDetail = {
   year_published: 1995,
   is_expansion: false,
   min_age: 12,
-  best_with: "3,4",
-  recommended_with: "3,4,5",
+  best_with: "Best with 4 players",
+  recommended_with: "Recommended with 3–5 players",
   min_playtime: 60,
   max_playtime: 90,
   description: "Juego de civilización",
@@ -74,6 +69,8 @@ const catanDetail = {
 describe("BoardgameDetailView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    takeFlashMessage();
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue({ id: "ludoteca-id", games: [catanDetail] });
   });
 
   afterEach(() => {
@@ -89,7 +86,7 @@ describe("BoardgameDetailView", () => {
       complexity: 2.31,
     });
 
-    const wrapper = mountDetailView("catan-id");
+    const { wrapper } = await mountDetailView("catan-id");
     await flushPromises();
 
     expect(wrapper.findComponent({ name: "LoadingRow" }).exists()).toBe(false);
@@ -105,7 +102,7 @@ describe("BoardgameDetailView", () => {
       image_url: "https://cf.geekdo-images.com/catan.jpg",
     });
 
-    const wrapper = mountDetailView("catan-id");
+    const { wrapper } = await mountDetailView("catan-id");
     await flushPromises();
 
     expect(wrapper.find('[data-testid="detail-image"]').exists()).toBe(true);
@@ -120,21 +117,20 @@ describe("BoardgameDetailView", () => {
       playing_time: 60,
       complexity: 2.31,
       min_age: 12,
-      best_with: "3,4",
-      recommended_with: "3,4,5",
       min_playtime: 60,
       max_playtime: 90,
     });
 
-    const wrapper = mountDetailView("catan-id");
+    const { wrapper } = await mountDetailView("catan-id");
     await flushPromises();
 
     expect(wrapper.text()).toContain("3 a 4 jugadorxs");
     expect(wrapper.text()).toContain("60–90 min");
     expect(wrapper.text()).toContain("Habitual"); // complexity 2.31
     expect(wrapper.text()).toContain("12 años");
-    expect(wrapper.text()).toContain("3, 4");
-    expect(wrapper.text()).toContain("3, 4, 5");
+    expect(wrapper.text()).toContain("Mejor con:4");
+    expect(wrapper.text()).toContain("Recomendado con:3–5");
+    expect(wrapper.text()).not.toContain("players");
   });
 
   it("muestra 'Expansión' chip cuando es expansión", async () => {
@@ -143,7 +139,7 @@ describe("BoardgameDetailView", () => {
       is_expansion: true,
     });
 
-    const wrapper = mountDetailView("catan-id");
+    const { wrapper } = await mountDetailView("catan-id");
     await flushPromises();
 
     expect(wrapper.text()).toContain("Expansión");
@@ -152,43 +148,122 @@ describe("BoardgameDetailView", () => {
   it("error 404: muestra el aviso de error", async () => {
     vi.spyOn(BoardgameApiService, "getBoardgame").mockRejectedValue(new Error("Juego con id nope no encontrado"));
 
-    const wrapper = mountDetailView("nope");
+    const { wrapper } = await mountDetailView("nope");
     await flushPromises();
 
     expect(wrapper.text()).toContain("¡Oh, no! Ocurrió un error");
     expect(wrapper.text()).toContain("Juego con id nope no encontrado");
   });
 
-  it("botón volver navega hacia atrás", async () => {
+  it("mientras carga muestra el indicador", async () => {
+    vi.spyOn(BoardgameApiService, "getBoardgame").mockImplementation(() => new Promise(() => {}));
+
+    const { wrapper } = await mountDetailView();
+
+    expect(wrapper.findComponent(LoadingRow).exists()).toBe(true);
+  });
+
+  it("muestra la descripción como texto y el nombre en el título de la pestaña", async () => {
     vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
 
-    const wrapper = mountDetailView("catan-id");
+    const { wrapper } = await mountDetailView();
     await flushPromises();
 
+    expect(wrapper.get('[data-testid="detail-description"]').text()).toBe("Juego de civilización");
+    expect(document.title).toBe("Catan - BGT");
+  });
+
+  it("un juego sin detalle muestra solo lo que hay", async () => {
+    vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue({
+      id: "catan-id", name: "Catan", is_expansion: false, created_at: "", updated_at: "",
+    });
+
+    const { wrapper } = await mountDetailView();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Catan");
+    expect(wrapper.find('[data-testid="detail-stats"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="detail-description"]').exists()).toBe(false);
+  });
+
+  it("al cambiar el id de la ruta carga el otro juego", async () => {
+    const spy = vi.spyOn(BoardgameApiService, "getBoardgame")
+      .mockImplementation(async (id) => ({ ...catanDetail, id, name: `Juego ${id}` }));
+
+    const { wrapper, router } = await mountDetailView("a");
+    await flushPromises();
+    await router.push("/ludoteca/b");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Juego b");
+    // Salir de la ruta no pide un juego sin id.
+    await router.push("/");
+    await flushPromises();
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("botón volver: sin historial de la app va a la ludoteca", async () => {
+    vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
+
+    const { wrapper, router } = await mountDetailView();
+    await flushPromises();
     await wrapper.get('[data-testid="btn-back"]').trigger("click");
-    // router.back() is called, but we just check the click happened
-    // The router push is tested in router tests
-  });
-
-  it("botón 'Registrar partida' navega a AddGame con el boardgameId", async () => {
-    vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
-
-    const wrapper = mountDetailView("catan-id");
     await flushPromises();
 
+    expect(router.currentRoute.value.name).toBe("BoardGames");
+  });
+
+  it("'Agregar partida' abre el diálogo con el juego y la ludoteca", async () => {
+    vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
+
+    const { wrapper } = await mountDetailView();
+    await flushPromises();
     await wrapper.get('[data-testid="btn-add-game"]').trigger("click");
-    // router.push is called with the AddGame route
+
+    expect(wrapper.findComponent(AddGameDialog).props()).toMatchObject({
+      modelValue: true, boardgame: catanDetail, collectionId: "ludoteca-id",
+    });
   });
 
-  it("botón 'Quitar de mi ludoteca' llama a la API y redirige", async () => {
+  it("un juego que no está en la ludoteca no ofrece quitarlo", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue({ id: "ludoteca-id", games: [] });
     vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
-    vi.spyOn(CollectionApiService, "removeBoardgameFromPrimary").mockResolvedValue(undefined);
 
-    const wrapper = mountDetailView("catan-id");
+    const { wrapper } = await mountDetailView();
     await flushPromises();
 
+    expect(wrapper.text()).toContain("Catan");
+    expect(wrapper.find('[data-testid="btn-remove-boardgame"]').exists()).toBe(false);
+  });
+
+  it("quitar: pide confirmación, llama a la API, vuelve a la ludoteca y deja el aviso", async () => {
+    vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
+    const removeSpy = vi.spyOn(CollectionApiService, "removeBoardgame").mockResolvedValue(undefined);
+
+    const { wrapper, router } = await mountDetailView();
+    await flushPromises();
     await wrapper.get('[data-testid="btn-remove-boardgame"]').trigger("click");
-    // The component calls removeFromLudoteca which calls the API
-    // and then shows success snackbar and navigates back
+    expect(removeSpy).not.toHaveBeenCalled();
+
+    await wrapper.get('[data-testid="btn-confirm-remove"]').trigger("click");
+    await flushPromises();
+
+    expect(removeSpy).toHaveBeenCalledExactlyOnceWith("ludoteca-id", "catan-id");
+    expect(router.currentRoute.value.name).toBe("BoardGames");
+    expect(takeFlashMessage()).toBe(COLLECTION_STATUS.BOARDGAME_REMOVED("Catan"));
+  });
+
+  it("si quitar falla muestra el error y se queda en el detalle", async () => {
+    vi.spyOn(BoardgameApiService, "getBoardgame").mockResolvedValue(catanDetail);
+    vi.spyOn(CollectionApiService, "removeBoardgame").mockRejectedValue(new Error("Error 500"));
+
+    const { wrapper, router } = await mountDetailView();
+    await flushPromises();
+    await wrapper.get('[data-testid="btn-remove-boardgame"]').trigger("click");
+    await wrapper.get('[data-testid="btn-confirm-remove"]').trigger("click");
+    await flushPromises();
+
+    expect(wrapper.findComponent(AppSnackbar).props()).toMatchObject({ visible: true, message: "Error 500" });
+    expect(router.currentRoute.value.name).toBe("BoardgameDetail");
   });
 });

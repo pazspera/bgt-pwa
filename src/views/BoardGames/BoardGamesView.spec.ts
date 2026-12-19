@@ -17,7 +17,7 @@ globalThis.visualViewport = {
   dispatchEvent: (_event: Event) => true
 };
 
-import { mount, shallowMount, flushPromises } from "@vue/test-utils";
+import { mount, shallowMount, flushPromises, RouterLinkStub } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { createVuetifyForTest } from "@/tests/utils/createVuetifyForTest";
 import {
@@ -32,6 +32,7 @@ import AddBoardgameSheet from "@/components/organisms/AddBoardgameSheet.vue";
 import CardGrid from "@/components/organisms/CardGrid.vue";
 import AddGameDialog from "@/components/organisms/AddGameDialog.vue";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
+import { setFlashMessage } from "@/composables/useFlashMessage";
 import { GENERAL_UI_TEXT } from "@/constants/generalText";
 import { BUTTONS_TEXT } from "@/constants/buttonsText";
 import type { BoardgameSearchResult } from "@/types/domain/collectionsApi";
@@ -45,7 +46,7 @@ const vuetify = createVuetifyForTest({
 const mountView = () => mount(BoardGamesView, {
   global: {
     plugins: [vuetify],
-    stubs: { AppSnackbar: true },
+    stubs: { AppSnackbar: true, RouterLink: RouterLinkStub },
   },
 });
 
@@ -195,5 +196,26 @@ describe("BoardGamesView", () => {
     await nextTick();
 
     expect(wrapper.findComponent(AddGameDialog).props("collectionId")).toBe("ludoteca-id");
+  });
+
+  it("la tarjeta lleva al detalle del juego", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue({ id: "ludoteca-id", games: [catan] });
+    const wrapper = mountView();
+    await flushPromises();
+
+    expect(wrapper.getComponent(RouterLinkStub).props("to")).toEqual({ name: "BoardgameDetail", params: { id: "catan-id" } });
+  });
+
+  it("muestra una sola vez el aviso que dejó otra vista", async () => {
+    vi.spyOn(CollectionApiService, "getCollections").mockResolvedValue(mockCollectionsNoCollectionResponse);
+    setFlashMessage("Catan se quitó de tu ludoteca");
+
+    const first = mountView();
+    await flushPromises();
+    expect(first.findComponent(AppSnackbar).props("message")).toBe("Catan se quitó de tu ludoteca");
+
+    const second = mountView();
+    await flushPromises();
+    expect(second.findComponent(AppSnackbar).props("visible")).toBe(false);
   });
 });

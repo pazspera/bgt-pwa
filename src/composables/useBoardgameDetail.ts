@@ -1,45 +1,63 @@
-import { ref, type Ref } from "vue";
+import { getCurrentScope, onScopeDispose, ref, toValue, type MaybeRefOrGetter, type Ref } from "vue";
 import { getBoardgame } from "@/api/boardgameApiService";
-import { removeBoardgameFromPrimary } from "@/api/collectionApiService";
+import { removeBoardgame } from "@/api/collectionApiService";
 import type { BoardgameDetailResponse } from "@/types/domain/collectionsApi";
 import { API_ERROR_MESSAGES } from "@/constants/apiErrorMessages";
-import { useAppSnackbar } from "./useAppSnackbar";
 
-export function useBoardgameDetail(id: string) {
+// El id puede ser un ref o un getter: cada fetchDetail pide el juego actual.
+export function useBoardgameDetail(id: MaybeRefOrGetter<string>) {
   const boardgame: Ref<BoardgameDetailResponse | null> = ref(null);
-  const loading = ref(false);
-  const error = ref<string | null>(null);
-  const removing = ref(false);
+  const loading: Ref<boolean> = ref(false);
+  const error: Ref<string | null> = ref(null);
+  const removing: Ref<boolean> = ref(false);
+  const removeError: Ref<string | null> = ref(null);
 
-  const { success, error: showError } = useAppSnackbar();
+  let currentController: AbortController | null = null;
 
   const fetchDetail = async () => {
+    // Cancela el pedido anterior: su respuesta, si llega tarde, se descarta.
+    currentController?.abort();
+    const controller = new AbortController();
+    currentController = controller;
+
     loading.value = true;
     error.value = null;
+    boardgame.value = null;
     try {
-      const data = await getBoardgame(id);
+      const data = await getBoardgame(toValue(id), controller.signal);
+      if (currentController !== controller) return;
       boardgame.value = data;
     } catch (err) {
-      error.value = err instanceof Error ? err.message : API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message);
-      boardgame.value = null;
+      if (currentController !== controller) return;
+      error.value = API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message);
     } finally {
-      loading.value = false;
+      if (currentController === controller) loading.value = false;
     }
   };
 
-  const removeFromLudoteca = async () => {
-    if (!boardgame.value) return;
+  // Devuelve si se pudo quitar; si no, el motivo queda en removeError.
+  const removeFromLudoteca = async (collectionId: string): Promise<boolean> => {
+    if (!boardgame.value || removing.value) return false;
+
     removing.value = true;
+    removeError.value = null;
     try {
-      await removeBoardgameFromPrimary(boardgame.value!.id);
+      await removeBoardgame(collectionId, boardgame.value.id);
       return true;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "No se pudo quitar el juego";
+      removeError.value = API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message);
       return false;
     } finally {
       removing.value = false;
     }
   };
 
-  return { boardgame, loading, error, removing, fetchDetail, removeFromLudoteca };
+  if (getCurrentScope()) {
+    onScopeDispose(() => {
+      currentController?.abort();
+      currentController = null;
+    });
+  }
+
+  return { boardgame, loading, error, removing, removeError, fetchDetail, removeFromLudoteca };
 }

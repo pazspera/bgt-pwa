@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { ref } from "vue";
 import * as BoardgameApiService from "@/api/boardgameApiService";
 import * as CollectionApiService from "@/api/collectionApiService";
 import { useBoardgameDetail } from "./useBoardgameDetail";
@@ -15,8 +16,6 @@ const catanDetail: BoardgameDetailResponse = {
   recommended_with: "3,4,5",
   min_playtime: 60,
   max_playtime: 90,
-  created_at: "",
-  updated_at: "",
   description: "Juego de civilización",
   image_url: "https://cf.geekdo-images.com/catan.jpg",
   thumbnail_url: "https://cf.geekdo-images.com/catan_thumb.jpg",
@@ -94,26 +93,42 @@ describe("useBoardgameDetail", () => {
     expect(error.value).toBe("Failed to fetch");
   });
 
-  it("removeFromLudoteca: éxito llama a la API y devuelve true", async () => {
-    vi.spyOn(CollectionApiService, "removeBoardgameFromPrimary").mockResolvedValue(undefined);
-    const { removeFromLudoteca, boardgame } = useBoardgameDetail("catan-id");
+  it("si el id cambia, pide el juego nuevo y descarta la respuesta vieja", async () => {
+    let resolveOld: (game: BoardgameDetailResponse) => void = () => {};
+    const spy = vi.spyOn(BoardgameApiService, "getBoardgame")
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }))
+      .mockResolvedValueOnce({ ...catanDetail, id: "b", name: "B" });
+    const id = ref("a");
+    const { boardgame, loading, fetchDetail } = useBoardgameDetail(id);
 
-    boardgame.value = { id: "catan-id", name: "Catan" } as any;
+    const first = fetchDetail();
+    id.value = "b";
+    await fetchDetail();
+    resolveOld({ ...catanDetail, id: "a", name: "A" });
+    await first;
 
-    const result = await removeFromLudoteca();
-
-    expect(result).toBe(true);
-    // The service should be called with the game id
-    // Note: we're not checking the exact call because of the ref, but the mock was called
+    expect(spy.mock.calls.map(([gameId]) => gameId)).toEqual(["a", "b"]);
+    expect(spy.mock.calls[0][1].aborted).toBe(true);
+    expect(boardgame.value.name).toBe("B");
+    expect(loading.value).toBe(false);
   });
 
-  it("removeFromLudoteca: error devuelve false", async () => {
-    vi.spyOn(CollectionApiService, "removeBoardgameFromPrimary").mockRejectedValue(new Error("Error 500"));
+  it("removeFromLudoteca: éxito llama a la API y devuelve true", async () => {
+    const spy = vi.spyOn(CollectionApiService, "removeBoardgame").mockResolvedValue(undefined);
     const { removeFromLudoteca, boardgame } = useBoardgameDetail("catan-id");
-    boardgame.value = { id: "catan-id", name: "Catan" } as any;
+    boardgame.value = catanDetail;
 
-    const result = await removeFromLudoteca();
+    expect(await removeFromLudoteca("ludoteca-id")).toBe(true);
+    expect(spy).toHaveBeenCalledExactlyOnceWith("ludoteca-id", "catan-id");
+  });
 
-    expect(result).toBe(false);
+  it("removeFromLudoteca: error devuelve false y deja el motivo", async () => {
+    vi.spyOn(CollectionApiService, "removeBoardgame").mockRejectedValue(new Error("Error 500"));
+    const { removeFromLudoteca, removeError, removing, boardgame } = useBoardgameDetail("catan-id");
+    boardgame.value = catanDetail;
+
+    expect(await removeFromLudoteca("ludoteca-id")).toBe(false);
+    expect(removeError.value).toBe("Error 500");
+    expect(removing.value).toBe(false);
   });
 });

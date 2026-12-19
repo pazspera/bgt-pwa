@@ -38,17 +38,15 @@ export async function addBoardgameToPrimary(boardgameId: string) {
   }
 }
 
-// Quita un juego de la ludoteca principal. La API ya tiene el endpoint DELETE /collections/{id}/games/{game_id}.
-export async function removeBoardgameFromPrimary(boardgameId: string) {
+// Quita un juego de una ludoteca. La API pide el id real de la ludoteca (no acepta "primary") y
+// responde 204 también si el juego no estaba.
+export async function removeBoardgame(collectionId: string, boardgameId: string) {
   try {
-    const response = await apiClient(`${API_BASE_URL}v1/collections/primary/games/${boardgameId}`, {
+    const response = await apiClient(`${API_BASE_URL}v1/collections/${collectionId}/games/${boardgameId}`, {
       method: "DELETE",
     });
 
     if (!response.ok) {
-      if (response.status === 404) {
-        throw new Error(API_ERROR_MESSAGES.REMOVE_BOARDGAME_NOT_FOUND);
-      }
       throw new Error(API_ERROR_MESSAGES.REMOVE_BOARDGAME_FAILED(response.status));
     }
   } catch (err) {

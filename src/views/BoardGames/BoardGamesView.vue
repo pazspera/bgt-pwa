@@ -9,6 +9,7 @@ import EmptyCollection from '@/components/organisms/EmptyCollection.vue';
 import { CollectionsApiResponse, BoardgameSearchResult } from '../../types/domain/collectionsApi';
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
 import { useAppSnackbar } from "@/composables/useAppSnackbar";
+import { takeFlashMessage } from "@/composables/useFlashMessage";
 import DisplayTitle from "@/components/atoms/typography/DisplayTitle.vue";
 import AppButton from "@/components/atoms/buttons/AppButton.vue";
 import { GENERAL_UI_TEXT } from "@/constants/generalText";
@@ -68,6 +69,10 @@ watch(isSearchSheetOpen, (open) => {
 });
 
 onBeforeMount(async () => {
+  // Aviso que dejó otra vista (por ejemplo, al quitar un juego desde su detalle).
+  const flashMessage = takeFlashMessage();
+  if (flashMessage) success(flashMessage);
+
   await fetchCollections();
 })
 
