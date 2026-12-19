@@ -96,5 +96,8 @@ npm run test:coverage # Coverage de tests
 
 ## Desarrollo
 
+- **Mobile first, siempre**: el uso principal es la PWA instalada en el celular. Diseñar y probar primero a 360–390 px de
+  ancho y después agrandar (`min-width`). Zonas táctiles de al menos 44 px, nada que dependa de `hover`, y que el teclado no
+  tape lo importante.
 - Se usa el alias @ para las rutas de componentes
 - Se mantiene el uso de rutas relativas para types usados en defineProps(), sino genera un error
