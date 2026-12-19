@@ -18,6 +18,7 @@ const mountApp = () => mount(App, {
     stubs: {
       NavBar: true,
       BottomNavigation: true,
+      AppUpdateNotice: true,
       AppSnackbar: {
         name: "AppSnackbarStub",
         props: ["visible", "message", "color", "timeout"],

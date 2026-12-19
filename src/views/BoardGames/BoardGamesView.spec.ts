@@ -32,6 +32,7 @@ import AddBoardgameSheet from "@/components/organisms/AddBoardgameSheet.vue";
 import CardGrid from "@/components/organisms/CardGrid.vue";
 import AddGameDialog from "@/components/organisms/AddGameDialog.vue";
 import AppSnackbar from "@/components/molecules/AppSnackbar.vue";
+import { saveCollection } from "@/utils/savedCollection";
 import { setFlashMessage } from "@/composables/useFlashMessage";
 import { GENERAL_UI_TEXT } from "@/constants/generalText";
 import { BUTTONS_TEXT } from "@/constants/buttonsText";
@@ -93,6 +94,31 @@ describe("BoardGamesView", () => {
     expect(wrapper.text()).toContain(GENERAL_UI_TEXT.ALERT_ERROR);
     expect(wrapper.text()).toContain("Error 500: No se pudo obtener la ludoteca");
     expect(wrapper.find('[data-testid="empty-collection"]').exists()).toBe(false);
+  });
+
+  it("sin conexión muestra la copia guardada; al reintentar o volver la red se actualiza", async () => {
+    localStorage.setItem("id_token", `h.${btoa(JSON.stringify({ sub: "ana" }))}.f`);
+    saveCollection(mockCollectionsListResponse);
+    const offline = () => new Error("Error", { cause: new TypeError("Failed to fetch") });
+    const getCollections = vi.spyOn(CollectionApiService, "getCollections").mockRejectedValue(offline());
+
+    const wrapper = mountView();
+    await flushPromises();
+    expect(wrapper.findAll('[data-testid="boardgame-card"]')).toHaveLength(2);
+    expect(wrapper.find('[data-testid="offline-copy"]').exists()).toBe(true);
+
+    await wrapper.get('[data-testid="offline-retry"]').trigger("click");
+    await flushPromises();
+    expect(getCollections).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-testid="offline-copy"]').exists()).toBe(true);
+
+    getCollections.mockResolvedValue(mockCollectionsListResponse);
+    window.dispatchEvent(new Event("online"));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="offline-copy"]').exists()).toBe(false);
+
+    wrapper.unmount();
+    localStorage.clear();
   });
 
   it("el botón Agregar juego abre el buscador", async () => {

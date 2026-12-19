@@ -1,17 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#9A67BD" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="description" content="Llevá el registro de tu ludoteca, tus jugadores y tus partidas." />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
-    <title>mi-pwa-vite</title>
+    <title>BGT</title>
   </head>
   <body>
     <div id="app"></div>
     <!-- Configuración del entorno (window.__ENV__): la genera el contenedor al arrancar. Antes que la app. -->
     <script src="/config.js"></script>
+    <!-- El <link> al manifiesto lo agrega vite-plugin-pwa al construir. -->
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

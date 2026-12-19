@@ -1,19 +1,10 @@
 import { useAuthStore } from '@/stores/AuthStore';
 import { revokeRefreshToken } from '@/utils/auth';
 
-let isRefreshing = false;
-let refreshSubscribers: Array<(token: string) => void> = [];
+// Una sola renovación a la vez: el refresh token se usa una vez y Authelia lo cambia por otro.
+let refreshing: Promise<string> | null = null;
 
-function subscribeTokenRefresh(cb: (token: string) => void) {
-  refreshSubscribers.push(cb);
-}
-
-function onTokenRefreshed(newToken: string) {
-  refreshSubscribers.forEach(cb => cb(newToken));
-  refreshSubscribers = [];
-}
-
-async function getValidToken() {
+export async function getValidToken(): Promise<string> {
   const authStore = useAuthStore();
   const { accessToken, tokenExpiry, refreshAccessToken } = authStore;
 
@@ -25,25 +16,11 @@ async function getValidToken() {
     throw new Error('No refresh token');
   }
 
-  if (isRefreshing) {
-    return new Promise<string>((resolve) => {
-      subscribeTokenRefresh(resolve);
-    });
-  }
+  refreshing ??= refreshAccessToken()
+    .then(() => authStore.accessToken || '')
+    .finally(() => { refreshing = null; });
 
-  isRefreshing = true;
-
-  try {
-    await refreshAccessToken();
-    const newToken = authStore.accessToken || '';
-    onTokenRefreshed(newToken);
-    return newToken;
-  } catch (e) {
-    onTokenRefreshed('');
-    throw e;
-  } finally {
-    isRefreshing = false;
-  }
+  return refreshing;
 }
 
 async function fetchWithAuth(url: string, options: RequestInit, token: string): Promise<Response> {

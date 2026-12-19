@@ -1,3 +1,4 @@
+import { clearSavedCollection } from '@/utils/savedCollection';
 import { runtimeEnv } from './runtimeEnv';
 
 // Configuración OIDC: sale de /config.js (contenedor, dev y prod) o de .env.local (npm run dev). Sin valores por
@@ -202,6 +203,7 @@ export async function logout(refreshTokenToRevoke: string | null = localStorage.
   localStorage.removeItem('refresh_token');
   localStorage.removeItem('token_expiry');
   localStorage.removeItem('id_token');
+  clearSavedCollection();
 
   // Logout nativo de Authelia (destruye la sesión SSO)
   // Solo usar rd si es https (producción), en http dejamos que Authelia use su default

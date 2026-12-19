@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
+import { clearSavedCollection } from '@/utils/savedCollection';
 import { refreshToken as refreshTokenFn, logout as logoutFn } from '@/utils/auth';
 
 export const useAuthStore = defineStore('auth', () => {
@@ -40,6 +41,7 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('id_token');
     localStorage.removeItem('token_expiry');
+    clearSavedCollection();
   }
 
   async function refreshAccessToken() {

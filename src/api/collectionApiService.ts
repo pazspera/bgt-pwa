@@ -16,7 +16,8 @@ export async function getCollections() {
     const data: CollectionsListResponse = await response.json();
     return data;
   } catch (err) {
-    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message));
+    // cause: quien llama distingue la falta de conexión (TypeError de fetch) de un error de la API.
+    throw new Error(API_ERROR_MESSAGES.UNKNOWN_ERROR(err?.message), { cause: err });
   }
 }
 
