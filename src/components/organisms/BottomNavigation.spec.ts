@@ -141,6 +141,28 @@ describe("BottomNavigation", () => {
     expect(wrapper.get('[data-testid="user-menu-btn"]').text()).toBe("?");
   });
 
+  it("muestra el usuario persistido en localStorage sin volver a loguearse", () => {
+    // Simula la recarga de la app: el store arranca vacío, solo hay datos en localStorage
+    localStorage.setItem("user", JSON.stringify(testUser));
+    const reloadPinia = createPinia();
+    setActivePinia(reloadPinia);
+    const wrapper = mount(BottomNavigation, {
+      global: {
+        plugins: [vuetify, reloadPinia],
+        stubs: {
+          "v-bottom-navigation": {
+            template: `<div v-bind="$attrs"><slot /></div>`,
+          },
+          "v-menu": VMenuStub,
+          RouterLink: RouterLinkStub,
+        },
+      },
+    });
+
+    expect(wrapper.get('[data-testid="user-menu-btn"]').text()).toBe("A");
+    expect(useAuthStore().user).toEqual(testUser);
+  });
+
   it("el botón del avatar es verde como los demás y el círculo tiene color determinista", () => {
     const { wrapper } = setup();
     const buttons = wrapper.findAll('[data-testid="bottom-nav-button"]');

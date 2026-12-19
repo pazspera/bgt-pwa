@@ -3,12 +3,22 @@ import { ref, computed } from 'vue';
 import { clearSavedCollection } from '@/utils/savedCollection';
 import { refreshToken as refreshTokenFn, logout as logoutFn } from '@/utils/auth';
 
+// El usuario se persiste junto a los tokens: sin esto, al recargar la app (PWA reabierta,
+// actualización del service worker, F5) el avatar del BottomNavigation mostraba "?".
+function readStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem('user') || 'null');
+  } catch {
+    return null;
+  }
+}
+
 export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref(localStorage.getItem('access_token') || null);
   const refreshToken = ref(localStorage.getItem('refresh_token') || null);
   const idToken = ref(localStorage.getItem('id_token') || null);
   const tokenExpiry = ref(parseInt(localStorage.getItem('token_expiry') || '0'));
-  const user = ref(null);
+  const user = ref(readStoredUser());
 
   const isAuthenticated = computed(
     () => !!accessToken.value && Date.now() < tokenExpiry.value
@@ -28,6 +38,8 @@ export const useAuthStore = defineStore('auth', () => {
 
   function setUser(userData) {
     user.value = userData;
+    if (userData) localStorage.setItem('user', JSON.stringify(userData));
+    else localStorage.removeItem('user');
   }
 
   function clearTokens() {
@@ -41,6 +53,7 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('id_token');
     localStorage.removeItem('token_expiry');
+    localStorage.removeItem('user');
     clearSavedCollection();
   }
 
