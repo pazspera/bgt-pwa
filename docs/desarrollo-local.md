@@ -9,7 +9,7 @@ API de desarrollo. Funciona desde la red del lab o conectado por WireGuard; desd
 |---|---|
 | Login y logout (el browser navega) | `https://auth.lonqui.local` |
 | Pedido del token (`/auth/...`) | proxy de vite → `https://auth.lonqui.local` |
-| API (`/api/...`) | proxy de vite → `https://bgt-api.lonqui.local` |
+| API (`/api/...`) | proxy de vite → `https://bgt-api.lonqui.local`, o la de `DEV_API_TARGET` |
 
 El token y la API pasan por el proxy de vite (`vite.config.ts`) porque Authelia solo acepta pedidos del browser
 desde direcciones `https`, y `localhost:3000` es `http`.
@@ -68,6 +68,18 @@ la app.
 La configuración del login sale solo de `.env.local` (la app no tiene valores por defecto). Si falta alguna
 `VITE_OIDC_*`, el login no arranca y la consola muestra `Configuración de login incompleta: falta ...`.
 
+## Con una API local
+
+Para probar cambios de bgt-api sin desplegarlos, corré la API en tu máquina (README de bgt-api, «Desarrollo local») y agregá en
+`.env.local`:
+
+```bash
+DEV_API_TARGET=http://localhost:8080
+```
+
+Reiniciá `npm run dev`. El login no cambia: la API local valida el mismo token que la de dev. Los datos son los de tu base
+local. Para volver a la API de dev, borrá la línea.
+
 ## Problemas comunes
 
 | Síntoma | Causa probable |
@@ -78,4 +90,4 @@ La configuración del login sale solo de `.env.local` (la app no tiene valores p
 | Después del login, error de acceso denegado | Tu usuario no está en `app-bgt-user` / `app-bgt-admin` |
 | `invalid redirect_uri` en el portal | No estás usando `http://localhost:3000` (otro puerto o `127.0.0.1`) |
 | La app carga pero la API responde 401 | Token vencido o de otro entorno: cerrá sesión y volvé a entrar |
-| Error de proxy en la consola de vite | Node no resuelve `*.lonqui.local`: revisá el DNS de tu máquina |
+| Error de proxy en la consola de vite | Node no resuelve `*.lonqui.local`: revisá el DNS de tu máquina. Con `DEV_API_TARGET`, la API local no está corriendo |

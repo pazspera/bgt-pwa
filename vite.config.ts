@@ -1,11 +1,11 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 import { copyFileSync } from "fs";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     vue(),
     // Para apagar la PWA no alcanza con sacar el plugin: los celulares conservan el service worker instalado. Hay que
@@ -92,7 +92,8 @@ export default defineConfig({
         changeOrigin: true,
       },
       '/api': {
-        target: 'https://bgt-api.lonqui.local',
+        // DEV_API_TARGET (.env.local): otra API, por ejemplo una local. Sin el prefijo VITE_, no llega al navegador.
+        target: loadEnv(mode, process.cwd(), 'DEV_API_').DEV_API_TARGET || 'https://bgt-api.lonqui.local',
         secure: false,
         changeOrigin: true,
       },
@@ -120,4 +121,4 @@ export default defineConfig({
       }
     },
   }
-})
+}))
