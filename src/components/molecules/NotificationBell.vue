@@ -12,13 +12,14 @@ import { NOTIFICATIONS_TEXT } from "@/constants/ui_text/Notifications";
 const props = defineProps<{ compact?: boolean }>();
 defineOptions({ name: "NotificationBell" });
 
-const { notifications, hasUnread, markAllRead, dismissInstall } = useNotifications();
+const { notifications, hasUnread, markAllRead } = useNotifications();
 
 const open = ref(false);
 const close = () => { open.value = false; }
 
-watch(open, (isOpen) => {
-  if (isOpen) markAllRead();
+// También lo que llegue con la lista abierta.
+watch([open, notifications], () => {
+  if (open.value) markAllRead();
 });
 // Al girar el teléfono cambia de hoja a menú: se cierra para no dejar el historial a medias.
 watch(() => props.compact, close, { flush: "sync" });
@@ -45,7 +46,7 @@ useSheetBackButton(() => open.value && props.compact, close);
 
     <v-card v-if="!compact" width="360" class="pa-4" data-testid="notifications-menu">
       <SubsectionTitle class="title mb-3">{{ NOTIFICATIONS_TEXT.TITLE }}</SubsectionTitle>
-      <NotificationList :notifications="notifications" @dismiss-install="dismissInstall" @done="close" />
+      <NotificationList :notifications="notifications" @done="close" />
     </v-card>
   </v-menu>
 
@@ -57,7 +58,7 @@ useSheetBackButton(() => open.value && props.compact, close);
           <FontAwesomeIcon :icon="faXmark" aria-hidden="true" />
         </v-btn>
       </div>
-      <NotificationList :notifications="notifications" @dismiss-install="dismissInstall" @done="close" />
+      <NotificationList :notifications="notifications" @done="close" />
     </v-sheet>
   </v-bottom-sheet>
 </template>
