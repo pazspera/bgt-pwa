@@ -36,6 +36,13 @@ Para correr `npm run dev` con el login real (Authelia) y la API de desarrollo, d
 
 Funcionalidades en diseño: [docs/funcionalidades/](docs/funcionalidades/) (por ejemplo, [buscar y agregar juegos a la ludoteca](docs/funcionalidades/ludoteca-agregar-juegos.md)).
 
+## Publicar una versión
+1. Subir `VERSION` (X.Y.Z) en el PR. Un merge que no la cambia no publica nada.
+2. Mergear en `main`.
+3. En el fork [pinic0/bgt-pwa](https://github.com/pinic0/bgt-pwa), **Sync fork** → **Update branch**. Ahí GitHub Actions compila y publica la imagen (`.github/workflows/imagen.yml`); en este repo el workflow no hace nada.
+
+Una versión publicada no se pisa: para corregirla, se sube otra. La compilación está en `ci/imagenes.sh`, que no depende de GitHub.
+
 ## Testing
 - Framework: [Vitest](https://vitest.dev/)
 - Utilidades: [Vue Test Utils](https://test-utils.vuejs.org/), [jsdom](https://github.com/jsdom/jsdom)
