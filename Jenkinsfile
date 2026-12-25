@@ -1,3 +1,6 @@
+// REEMPLAZADO por ci/imagenes.sh y .github/workflows/imagen.yml. Queda como vuelta atrás hasta que GitHub Actions esté
+// probado, y después se borra.
+//
 // Build de la imagen ghcr.io/pinic0/bgt-auth:<VERSION> (frontend con login OIDC).
 // Job de Jenkins "bgt-auth - build new image": Pipeline script from SCM (este repo, rama main, script path Jenkinsfile).
 // El checkout lo hace el job. Corre en jenkins-1 (label docker-agent).
