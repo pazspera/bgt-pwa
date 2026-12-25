@@ -17,19 +17,21 @@ desde direcciones `https`, y `localhost:3000` es `http`.
 ## Requisitos
 
 1. **Red del lab o WireGuard**, con el DNS del lab (Pi-hole): tu máquina tiene que resolver `*.lonqui.local`.
-   Probá con `ping auth.lonqui.local` (tiene que responder `10.27.10.233`).
+   Probá con `ping auth.lonqui.local` (tiene que responder).
 2. **Usuario del lab** en el grupo `app-bgt-user` (o `app-bgt-admin` para las funciones de administración).
    Lo crea un administrador en `https://ldap.lonqui.local`.
 3. **La CA del lab importada en el browser** (ver abajo).
 
 ## Importar la CA del lab en Chrome
 
-Los sitios `*.lonqui.local` usan certificados firmados por una autoridad propia del lab, "BGT Local Root CA".
+Los sitios `*.lonqui.local` usan certificados firmados por una autoridad propia del lab, "Lonqui Lab Root CA".
 El browser no la conoce, así que sin importarla el portal de login muestra "La conexión no es privada" y el login no
 funciona.
 
-El certificado está en este repo: [`docs/bgt-local-ca.crt`](bgt-local-ca.crt). Es solo el certificado público. La
-clave privada nunca sale del servidor del lab.
+El certificado está en este repo: [`docs/bgt-local-ca.crt`](bgt-local-ca.crt). También se baja de
+<https://alta.lonqui.com.ar/certificado>, con los pasos para cada sistema. Es solo el certificado público.
+
+> **Cambió el 2026-12-25.** Si tenías importada la anterior ("BGT Local Root CA"), importá esta y borrá la otra: ya no se usa.
 
 1. Abrí `chrome://certificate-manager` (o Configuración → Privacidad y seguridad → Seguridad → **Administrar
    certificados**).
@@ -42,12 +44,11 @@ clave privada nunca sale del servidor del lab.
 Para verificar que importaste el archivo correcto, la huella SHA-256 es:
 
 ```
-E4:41:EC:77:19:35:38:B3:EF:D1:56:33:50:DB:F5:37:8A:B6:3C:DE:D3:72:8C:36:D7:27:9C:EF:E6:73:C8:07
+85:43:81:46:99:AA:98:47:51:3D:06:7F:72:8E:6A:56:FA:67:5C:CB:ED:F7:F1:A9:D1:1C:CD:DD:17:20:1A:58
 ```
 
-> **Ojo:** confiar en una CA le permite a quien tenga su clave privada emitir certificados válidos para *cualquier*
-> sitio en tu browser. Importala solo si confiás en quien administra el lab, y borrala de la misma pantalla cuando
-> dejes de trabajar en el proyecto.
+> Esta CA está limitada a los dominios del lab: no sirve para emitir certificados de otros sitios. Cuando dejes de
+> trabajar en el proyecto, la podés borrar de la misma pantalla.
 
 Otros browsers: Brave y Edge tienen la misma pantalla (`brave://certificate-manager`, `edge://certificate-manager`).
 Firefox usa su propio almacén: Configuración → Privacidad y seguridad → Certificados → **Ver certificados** →

@@ -14,7 +14,7 @@ Desde el celular, la campana de arriba ofrece instalarla (también el menú de l
 
 Si al abrirla se ve la barra de direcciones, quedó como acceso directo y no como app: borrá el ícono, revisá el certificado y repetí los pasos.
 
-Para importar la CA: copiá `bgt-local-ca.crt` al teléfono y, en **Ajustes**, buscá "certificado de CA" (suele estar en Seguridad → Cifrado y credenciales → Instalar un certificado). El nombre del menú cambia según la marca. Importala solo si confiás en quien administra el lab: ver la advertencia en [docs/desarrollo-local.md](docs/desarrollo-local.md).
+Para importar la CA: abrí <https://alta.lonqui.com.ar/certificado> en el teléfono y seguí los pasos.
 
 ### iPhone / iPad (Safari)
 Botón **Compartir** → **Agregar a inicio**.
