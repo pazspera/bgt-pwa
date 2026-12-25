@@ -1,0 +1,48 @@
+# Imagen de bgt-pwa en ghcr: ghcr.io/pinic0/bgt-auth:<VERSION>. Toda la lógica está en ci/imagenes.sh.
+# Publica solo desde el fork pinic0/bgt-pwa, cuando "Sync fork" trae a main un cambio de VERSION. En el repo original no hace
+# nada. Tags inmutables: lo publicado no se pisa.
+name: imagen
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: imagen
+  cancel-in-progress: false
+jobs:
+  imagen:
+    if: github.repository == 'pinic0/bgt-pwa' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # publicar en ghcr con el GITHUB_TOKEN (sin PAT)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: ci/imagenes.sh build
+
+      - name: Login a ghcr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Publicar si VERSION es nueva
+        run: |
+          estado="$(ci/imagenes.sh estado)"
+          if [ "$estado" = publicada ]; then
+            echo "::notice::$(ci/imagenes.sh version) ya está publicada: no se publica de nuevo"
+          else
+            ci/imagenes.sh publicar
+            echo "::notice::Publicada $(ci/imagenes.sh version)"
+          fi
+
+      - name: Logout
+        if: always()
+        run: docker logout ghcr.io
